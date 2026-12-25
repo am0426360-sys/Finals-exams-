@@ -1,0 +1,1161 @@
+html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>محول الكود إلى رابط وتحميل — كيرلينك</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Cairo', 'Inter', sans-serif;
+    }
+    .code-editor {
+      font-family: 'JetBrains Mono', monospace;
+      direction: ltr;
+      text-align: left;
+      tab-size: 2;
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .toast-enter {
+      animation: slideUp 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 selection:bg-sky-500/30 selection:text-sky-200">
+  <!-- إضاءة خلفية هادئة -->
+  <div class="pointer-events-none fixed inset-0 overflow-hidden">
+    <div class="absolute -top-24 right-1/4 h-80 w-80 rounded-full bg-sky-500/10 blur-3xl"></div>
+    <div class="absolute bottom-0 left-1/4 h-80 w-80 rounded-full bg-emerald-500/10 blur-3xl"></div>
+  </div>
+
+  <!-- حاوية الإشعارات التفاعلية -->
+  <div id="toastContainer" class="fixed bottom-5 left-5 z-50 flex max-w-sm flex-col gap-2.5"></div>
+
+  <div class="relative mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+    <!-- الترويسة مع شارة وزر كيرلينك -->
+    <header class="mb-6 flex flex-col gap-4 rounded-2xl border border-slate-800 bg-slate-900/90 p-5 shadow-xl backdrop-blur lg:flex-row lg:items-center lg:justify-between">
+      <div class="flex items-start gap-3.5 sm:items-center">
+        <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-500 to-emerald-500 text-slate-950 shadow-lg shadow-sky-500/20">
+          <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 010 5.656l-3 3a4 4 0 01-5.656-5.656l1.5-1.5m4.242-4.242a4 4 0 015.656 0l3 3a4 4 0 01-5.656 5.656l-1.5-1.5" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-xl font-extrabold tracking-tight text-white sm:text-2xl">
+              محول الكود إلى رابط وتحميل — كيرلينك
+            </h1>
+            <a
+              href="#carelinkSection"
+              class="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/15 px-3 py-0.5 text-xs font-extrabold text-amber-300 transition hover:bg-amber-400/25"
+            >
+              <span class="h-2 w-2 rounded-full bg-amber-400"></span>
+              كيرلينك
+            </a>
+          </div>
+          <p class="mt-0.5 text-sm text-slate-400">
+            حوّل الأكواد إلى روابط <span class="font-mono text-xs text-sky-300" dir="ltr">Data URI</span> أو <span class="font-mono text-xs text-emerald-300" dir="ltr">Blob</span>، حمّلها في كروم، نظّم 12 لينك لنفسك، وشاركها عبر كيرلينك.
+          </p>
+        </div>
+      </div>
+
+      <!-- أزرار التحكم السريعة -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          id="pasteBtn"
+          type="button"
+          class="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-xs font-semibold text-slate-200 transition hover:border-sky-500/60 hover:bg-slate-700/80 sm:text-sm"
+        >
+          لصق من الحافظة
+        </button>
+        <button
+          id="loadSampleBtn"
+          type="button"
+          class="flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/20 sm:text-sm"
+        >
+          نموذج HTML تجريبي
+        </button>
+        <button
+          id="clearBtn"
+          type="button"
+          class="flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/20 sm:text-sm"
+        >
+          مسح الكود
+        </button>
+        <a
+          href="#carelinkSection"
+          class="flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-amber-400 to-orange-400 px-4 py-2.5 text-xs font-extrabold text-slate-950 shadow-lg shadow-amber-500/20 transition hover:brightness-110 sm:text-sm"
+        >
+          مشاركة كيرلينك
+        </a>
+      </div>
+    </header>
+
+    <!-- الشبكة الرئيسية: المحول + المعاينة الحية -->
+    <main class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- العمود الأيمن -->
+      <section class="flex flex-col gap-5 rounded-2xl border border-slate-800 bg-slate-900/90 p-5 shadow-xl lg:col-span-7">
+        <!-- إعدادات اسم الملف والامتداد -->
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-12">
+          <div class="sm:col-span-7">
+            <label for="fileNameInput" class="mb-2 block text-sm font-bold text-slate-200">اسم الملف</label>
+            <input
+              id="fileNameInput"
+              type="text"
+              value="index"
+              placeholder="مثال: index أو style أو app"
+              class="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20"
+            />
+          </div>
+          <div class="sm:col-span-5">
+            <label for="extensionSelect" class="mb-2 block text-sm font-bold text-slate-200">الامتداد</label>
+            <select
+              id="extensionSelect"
+              class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm font-semibold text-white outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20"
+            >
+              <option value="html" selected>.html (صفحة ويب)</option>
+              <option value="css">.css (تنسيقات)</option>
+              <option value="js">.js (جافاسكربت)</option>
+              <option value="txt">.txt (ملف نصي)</option>
+              <option value="json">.json (بيانات JSON)</option>
+              <option value="svg">.svg (رسم متجهي)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- شريط معلومات الملف -->
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/75 px-3.5 py-2 text-xs text-slate-400">
+          <div class="flex items-center gap-2">
+            <span>اسم الملف النهائي:</span>
+            <span id="fullFileNameBadge" class="rounded-lg bg-slate-800 px-2.5 py-0.5 font-mono text-sky-300" dir="ltr">index.html</span>
+          </div>
+          <div class="flex items-center gap-4">
+            <span id="charCount">0 حرف</span>
+            <span id="byteSize">0 بايت</span>
+          </div>
+        </div>
+
+        <!-- محرر الكود -->
+        <div class="flex flex-col">
+          <div class="mb-2 flex items-center justify-between">
+            <label for="codeInput" class="text-sm font-bold text-slate-200">محرر الكود</label>
+            <span class="text-xs text-slate-400">تحديث تلقائي للروابط والمعاينة</span>
+          </div>
+          <textarea
+            id="codeInput"
+            rows="13"
+            placeholder="اكتب الكود هنا أو الصقه من الحافظة..."
+            class="code-editor w-full resize-y rounded-2xl border border-slate-700 bg-slate-950 p-4 text-sm leading-relaxed text-emerald-300 placeholder-slate-600 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20"
+          ></textarea>
+        </div>
+
+        <!-- خيارات التحميل في جوجل كروم -->
+        <div class="rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-4">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-sm font-extrabold text-emerald-300">خيارات التحميل والحفظ في جوجل كروم</span>
+            <span class="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200">Data URI + Blob Fallback</span>
+          </div>
+
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <button
+              id="downloadNowBtn"
+              type="button"
+              class="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-emerald-500 to-teal-400 px-5 py-3 text-sm font-extrabold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:brightness-110 active:scale-[0.99]"
+            >
+              تحميل الملف الآن
+            </button>
+            <button
+              id="openForSaveBtn"
+              type="button"
+              class="flex items-center justify-center gap-2 rounded-xl border border-sky-500/40 bg-sky-500/15 px-4 py-3 text-sm font-bold text-sky-200 transition hover:bg-sky-500/25 active:scale-[0.99]"
+            >
+              فتح في تبويب جديد (للحفظ بـ Ctrl+S)
+            </button>
+          </div>
+        </div>
+
+        <!-- الروابط المولدة -->
+        <div class="flex flex-col gap-3.5 rounded-2xl border border-slate-800 bg-slate-950/90 p-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-white">الروابط المولدة للكود</h2>
+            <button
+              id="regenerateLinksBtn"
+              type="button"
+              class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-300 transition hover:bg-slate-700"
+            >
+              تحديث الروابط
+            </button>
+          </div>
+
+          <!-- Data URI -->
+          <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
+            <div class="mb-1.5 flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-sky-300">1. رابط Data URI (octet-stream / عرض مباشر)</span>
+              <span class="rounded-full bg-sky-500/15 px-2 py-0.5 text-[10px] font-semibold text-sky-300">دائم</span>
+            </div>
+            <div class="flex flex-col gap-2 sm:flex-row">
+              <input
+                id="dataUriInput"
+                type="text"
+                readonly
+                class="code-editor flex-1 rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-sky-300 outline-none"
+              />
+              <div class="flex gap-2">
+                <button id="copyDataUriBtn" type="button" class="flex-1 rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-slate-700 sm:flex-initial">نسخ</button>
+                <a id="openDataUriBtn" href="#" target="_blank" rel="noopener noreferrer" class="flex flex-1 items-center justify-center rounded-xl border border-sky-500/40 bg-sky-500/15 px-3.5 py-2 text-xs font-bold text-sky-200 transition hover:bg-sky-500/25 sm:flex-initial">فتح</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Blob URL -->
+          <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
+            <div class="mb-1.5 flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-emerald-300">2. رابط Blob مؤقت للجلسة الحالية</span>
+              <span id="blobStatusBadge" class="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">نشط</span>
+            </div>
+            <div class="flex flex-col gap-2 sm:flex-row">
+              <input
+                id="blobUrlInput"
+                type="text"
+                readonly
+                class="code-editor flex-1 rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-emerald-300 outline-none"
+              />
+              <div class="flex gap-2">
+                <button id="copyBlobUrlBtn" type="button" class="flex-1 rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-slate-700 sm:flex-initial">نسخ</button>
+                <a id="openBlobUrlBtn" href="#" target="_blank" rel="noopener noreferrer" class="flex flex-1 items-center justify-center rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25 sm:flex-initial">فتح</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- العمود الأيسر: المعاينة الحية -->
+      <section class="flex flex-col rounded-2xl border border-slate-800 bg-slate-900/90 p-5 shadow-xl lg:col-span-5">
+        <div class="mb-3 flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-extrabold text-white">المعاينة الحية (Live Preview)</h2>
+            <p class="text-xs text-slate-400">تعرض نتيجة الكود مباشرة عند اختيار امتداد HTML</p>
+          </div>
+          <button
+            id="refreshPreviewBtn"
+            type="button"
+            class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-700"
+          >
+            تحديث المعاينة
+          </button>
+        </div>
+
+        <div class="relative min-h-[460px] flex-1 overflow-hidden rounded-2xl border border-slate-700/80 bg-white shadow-inner">
+          <iframe
+            id="htmlPreviewFrame"
+            title="المعاينة الحية لكود HTML"
+            sandbox="allow-scripts allow-forms allow-modals"
+            class="h-full min-h-[460px] w-full border-0 bg-white"
+          ></iframe>
+
+          <div
+            id="nonHtmlPreviewOverlay"
+            class="absolute inset-0 hidden flex-col items-center justify-center bg-slate-950/95 p-6 text-center"
+          >
+            <p class="text-sm font-bold text-white">المعاينة المرئية مخصصة لملفات HTML</p>
+            <p class="mt-1.5 max-w-xs text-xs leading-relaxed text-slate-400">
+              يمكنك نسخ رابط Data URI أو Blob للامتداد الحالي، أو الضغط على «تحميل الملف الآن» لتنزيله مباشرة.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- مركز مشاركة كيرلينك -->
+    <section id="carelinkSection" class="mt-6 rounded-2xl border border-amber-400/35 bg-gradient-to-br from-slate-900 via-slate-900 to-amber-950/25 p-5 shadow-2xl">
+      <div class="mb-4 flex flex-col gap-3 border-b border-slate-800 pb-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="rounded-full bg-amber-400 px-3 py-0.5 text-xs font-extrabold text-slate-950">كيرلينك</span>
+            <h2 class="text-lg font-extrabold text-white sm:text-xl">مشاركة البرنامج والـ 12 لينك مع الجميع</h2>
+          </div>
+          <p class="mt-1 text-xs text-slate-300 sm:text-sm">
+            أنشئ رابط مشاركة للبرنامج أو لحزمة الـ 12 لينك الحالية، وانسخه أو أرسله للعملاء والأصدقاء بضغطة واحدة.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="refreshCarelinkBtn"
+            type="button"
+            class="rounded-xl border border-amber-400/40 bg-amber-400/15 px-3.5 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-400/25 sm:text-sm"
+          >
+            تحديث كيرلينك
+          </button>
+          <button
+            id="downloadCarelinkCardBtn"
+            type="button"
+            class="rounded-xl bg-gradient-to-l from-amber-400 to-orange-400 px-4 py-2 text-xs font-extrabold text-slate-950 transition hover:brightness-110 sm:text-sm"
+          >
+            تحميل بطاقة كيرلينك (HTML)
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div class="flex flex-col gap-3 lg:col-span-7">
+          <div>
+            <label for="carelinkUrlInput" class="mb-1.5 block text-xs font-bold text-amber-300">رابط كيرلينك الحالي</label>
+            <div class="flex flex-col gap-2 sm:flex-row">
+              <input
+                id="carelinkUrlInput"
+                type="text"
+                readonly
+                class="code-editor flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-xs text-amber-200 outline-none"
+              />
+              <button
+                id="copyCarelinkBtn"
+                type="button"
+                class="rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-extrabold text-slate-950 transition hover:bg-amber-300"
+              >
+                نسخ كيرلينك
+              </button>
+              <a
+                id="openCarelinkBtn"
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="flex items-center justify-center rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-slate-700"
+              >
+                فتح
+              </a>
+            </div>
+          </div>
+
+          <div>
+            <label for="carelinkMessageInput" class="mb-1.5 block text-xs font-bold text-slate-200">رسالة مشاركة جاهزة للعملاء والأصدقاء</label>
+            <textarea
+              id="carelinkMessageInput"
+              rows="4"
+              class="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-xs leading-relaxed text-slate-200 outline-none focus:border-amber-400"
+            ></textarea>
+          </div>
+
+          <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <button id="shareCarelinkWaBtn" type="button" class="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2.5 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25">مشاركة عبر واتساب</button>
+            <button id="shareCarelinkTgBtn" type="button" class="rounded-xl border border-cyan-500/40 bg-cyan-500/15 px-3.5 py-2.5 text-xs font-bold text-cyan-200 transition hover:bg-cyan-500/25">مشاركة عبر تيليجرام</button>
+            <button id="shareCarelinkMailBtn" type="button" class="rounded-xl border border-sky-500/40 bg-sky-500/15 px-3.5 py-2.5 text-xs font-bold text-sky-200 transition hover:bg-sky-500/25">مشاركة عبر البريد</button>
+          </div>
+        </div>
+
+        <div class="flex flex-col justify-between rounded-2xl border border-amber-400/25 bg-slate-950/80 p-4 lg:col-span-5">
+          <div class="space-y-2 text-xs leading-relaxed text-slate-300">
+            <p class="text-sm font-extrabold text-amber-300">ملاحظة مهمة للنشر العام</p>
+            <p>
+              • إذا كنت تفتح الملف محلياً من جهازك عبر <code class="font-mono text-amber-200" dir="ltr">file://</code>، فإن الرابط المحلي يفتح على جهازك فقط.
+            </p>
+            <p>
+              • لكي يفتح <strong class="text-white">كيرلينك</strong> عند كل الناس بدون استثناء، ارفع هذا الملف على استضافة مجانية مثل <span class="text-sky-300">GitHub Pages</span> أو <span class="text-sky-300">Netlify</span> أو <span class="text-sky-300">Vercel</span> ثم شارك رابطها.
+            </p>
+          </div>
+          <div class="mt-4 flex items-center justify-between rounded-xl border border-slate-800 bg-slate-900 px-3.5 py-2.5 text-xs">
+            <span class="text-slate-400">الخانات النشطة في الحزمة:</span>
+            <span id="carelinkActiveCount" class="font-extrabold text-emerald-300">0 / 12</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- لوحة 12 لينك لإرساله لنفسي -->
+    <section id="slotsSection" class="mt-6 rounded-2xl border border-slate-800 bg-slate-900/90 p-5 shadow-2xl">
+      <div class="mb-4 flex flex-col gap-3 border-b border-slate-800 pb-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-lg font-extrabold text-white sm:text-xl">12 لينك لإرساله لنفسي</h2>
+            <span class="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-bold text-emerald-300">حفظ تلقائي (localStorage)</span>
+          </div>
+          <p class="mt-1 text-xs text-slate-400 sm:text-sm">
+            جهّز حتى 12 خانة (أكواد أو روابط)، ولّد روابط Data URI، حمّلها في كروم، أو أرسل القائمة دفعة واحدة إلى نفسك.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="generateAllSlotsBtn" type="button" class="rounded-xl border border-sky-500/40 bg-sky-500/15 px-3.5 py-2 text-xs font-bold text-sky-200 transition hover:bg-sky-500/25 sm:text-sm">توليد كل الروابط (12)</button>
+          <button id="downloadAllSlotsBtn" type="button" class="rounded-xl bg-gradient-to-l from-emerald-500 to-teal-400 px-3.5 py-2 text-xs font-extrabold text-slate-950 shadow-md shadow-emerald-500/20 transition hover:brightness-110 sm:text-sm">تحميل الكل (متسلسل)</button>
+          <button id="copyAllSlotsBtn" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-bold text-slate-100 transition hover:bg-slate-700 sm:text-sm">نسخ قائمة الـ 12 لينك</button>
+          <button id="clearAllSlotsBtn" type="button" class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2 text-xs font-bold text-rose-300 transition hover:bg-rose-500/20 sm:text-sm">تفريغ الخانات</button>
+        </div>
+      </div>
+
+      <!-- شريط الإرسال إلى النفس -->
+      <div class="mb-5 rounded-2xl border border-sky-500/25 bg-slate-950/80 p-4">
+        <div class="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h3 class="text-sm font-extrabold text-white">إرسال لنفسي (دفعة واحدة)</h3>
+            <p class="text-xs text-slate-400">اختر القناة المناسبة أو صدّر تقريراً مجمعاً لفتح الروابط لاحقاً.</p>
+          </div>
+          <input
+            id="selfEmailInput"
+            type="email"
+            placeholder="بريدك الإلكتروني (اختياري لـ mailto:)"
+            class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs text-white placeholder-slate-500 outline-none transition focus:border-sky-500 sm:w-64"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+          <button id="sendEmailSelfBtn" type="button" class="rounded-xl border border-sky-500/40 bg-sky-500/15 px-4 py-2.5 text-xs font-bold text-sky-200 transition hover:bg-sky-500/25 sm:text-sm">بريد إلكتروني (mailto)</button>
+          <button id="sendWhatsAppSelfBtn" type="button" class="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-2.5 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25 sm:text-sm">واتساب (wa.me)</button>
+          <button id="sendTelegramSelfBtn" type="button" class="rounded-xl border border-cyan-500/40 bg-cyan-500/15 px-4 py-2.5 text-xs font-bold text-cyan-200 transition hover:bg-cyan-500/25 sm:text-sm">تيليجرام (t.me/share)</button>
+          <div class="flex gap-2">
+            <button id="downloadReportHtmlBtn" type="button" class="flex-1 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3 py-2.5 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25">تقرير HTML</button>
+            <button id="downloadReportTxtBtn" type="button" class="flex-1 rounded-xl border border-slate-600 bg-slate-800 px-3 py-2.5 text-xs font-bold text-slate-200 transition hover:bg-slate-700">تقرير TXT</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- حاوية الـ 12 خانة -->
+      <div id="slotsGrid" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"></div>
+    </section>
+  </div>
+
+  <script>
+    /**
+     * أنواع MIME حسب الامتداد
+     */
+    const MIME_TYPES = {
+      html: 'text/html;charset=utf-8',
+      css: 'text/css;charset=utf-8',
+      js: 'application/javascript;charset=utf-8',
+      txt: 'text/plain;charset=utf-8',
+      json: 'application/json;charset=utf-8',
+      svg: 'image/svg+xml;charset=utf-8',
+    };
+
+    const SAMPLE_HTML = `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>صفحتي التجريبية</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; }
+    .card { max-width: 420px; padding: 2rem; border-radius: 1.25rem; background: #1e293b; border: 1px solid #334155; text-align: center; }
+    h1 { margin: 0 0 0.75rem; color: #38bdf8; font-size: 1.5rem; }
+    p { margin: 0 0 1.25rem; color: #cbd5e1; line-height: 1.7; }
+    button { border: 0; border-radius: 0.75rem; padding: 0.7rem 1.4rem; font-weight: 700; background: #34d399; color: #022c22; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>أهلاً بك في كيرلينك!</h1>
+    <p id="msg">جرّب تعديل هذا الكود أو تحميله مباشرة في جوجل كروم.</p>
+    <button onclick="document.getElementById('msg').textContent = 'تم التفاعل بنجاح!'">اختبر التفاعل</button>
+  </div>
+</body>
+</html>`;
+
+    // مفاتيح التخزين المحلي
+    const SLOTS_STORAGE_KEY = 'carelink_12_slots_v1';
+    const EMAIL_STORAGE_KEY = 'carelink_self_email_v1';
+    const TOTAL_SLOTS = 12;
+
+    // عناصر الواجهة الرئيسية
+    const fileNameInput = document.getElementById('fileNameInput');
+    const extensionSelect = document.getElementById('extensionSelect');
+    const codeInput = document.getElementById('codeInput');
+    const fullFileNameBadge = document.getElementById('fullFileNameBadge');
+    const charCount = document.getElementById('charCount');
+    const byteSize = document.getElementById('byteSize');
+
+    const pasteBtn = document.getElementById('pasteBtn');
+    const loadSampleBtn = document.getElementById('loadSampleBtn');
+    const clearBtn = document.getElementById('clearBtn');
+
+    const downloadNowBtn = document.getElementById('downloadNowBtn');
+    const openForSaveBtn = document.getElementById('openForSaveBtn');
+    const regenerateLinksBtn = document.getElementById('regenerateLinksBtn');
+
+    const dataUriInput = document.getElementById('dataUriInput');
+    const copyDataUriBtn = document.getElementById('copyDataUriBtn');
+    const openDataUriBtn = document.getElementById('openDataUriBtn');
+
+    const blobUrlInput = document.getElementById('blobUrlInput');
+    const copyBlobUrlBtn = document.getElementById('copyBlobUrlBtn');
+    const openBlobUrlBtn = document.getElementById('openBlobUrlBtn');
+    const blobStatusBadge = document.getElementById('blobStatusBadge');
+
+    const htmlPreviewFrame = document.getElementById('htmlPreviewFrame');
+    const nonHtmlPreviewOverlay = document.getElementById('nonHtmlPreviewOverlay');
+    const refreshPreviewBtn = document.getElementById('refreshPreviewBtn');
+    const toastContainer = document.getElementById('toastContainer');
+
+    // عناصر كيرلينك
+    const carelinkUrlInput = document.getElementById('carelinkUrlInput');
+    const carelinkMessageInput = document.getElementById('carelinkMessageInput');
+    const carelinkActiveCount = document.getElementById('carelinkActiveCount');
+    const refreshCarelinkBtn = document.getElementById('refreshCarelinkBtn');
+    const copyCarelinkBtn = document.getElementById('copyCarelinkBtn');
+    const openCarelinkBtn = document.getElementById('openCarelinkBtn');
+    const downloadCarelinkCardBtn = document.getElementById('downloadCarelinkCardBtn');
+    const shareCarelinkWaBtn = document.getElementById('shareCarelinkWaBtn');
+    const shareCarelinkTgBtn = document.getElementById('shareCarelinkTgBtn');
+    const shareCarelinkMailBtn = document.getElementById('shareCarelinkMailBtn');
+
+    // عناصر الـ 12 لينك
+    const slotsGrid = document.getElementById('slotsGrid');
+    const selfEmailInput = document.getElementById('selfEmailInput');
+    const generateAllSlotsBtn = document.getElementById('generateAllSlotsBtn');
+    const downloadAllSlotsBtn = document.getElementById('downloadAllSlotsBtn');
+    const copyAllSlotsBtn = document.getElementById('copyAllSlotsBtn');
+    const clearAllSlotsBtn = document.getElementById('clearAllSlotsBtn');
+    const sendEmailSelfBtn = document.getElementById('sendEmailSelfBtn');
+    const sendWhatsAppSelfBtn = document.getElementById('sendWhatsAppSelfBtn');
+    const sendTelegramSelfBtn = document.getElementById('sendTelegramSelfBtn');
+    const downloadReportHtmlBtn = document.getElementById('downloadReportHtmlBtn');
+    const downloadReportTxtBtn = document.getElementById('downloadReportTxtBtn');
+
+    let currentBlobUrl = null;
+    let updateTimer = null;
+    let linkSlots = [];
+
+    /**
+     * إشعار منبثق (Toast)
+     */
+    function showToast(message, type = 'info') {
+      const palette = {
+        success: 'border-emerald-500/40 bg-emerald-950/95 text-emerald-200',
+        error: 'border-rose-500/40 bg-rose-950/95 text-rose-200',
+        info: 'border-sky-500/40 bg-slate-900/95 text-sky-200',
+      };
+      const el = document.createElement('div');
+      el.className = `toast-enter rounded-xl border px-4 py-3 text-xs font-bold shadow-xl backdrop-blur ${palette[type] || palette.info}`;
+      el.textContent = message;
+      toastContainer.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 3200);
+    }
+
+    /**
+     * تنظيف اسم الملف
+     */
+    function getSanitizedFileName() {
+      const raw = (fileNameInput.value || 'index').trim().replace(/[\\/:*?"<>|]+/g, '_');
+      const ext = extensionSelect.value || 'html';
+      return `${raw || 'index'}.${ext}`;
+    }
+
+    /**
+     * بناء Data URI للعرض أو التنزيل
+     */
+    function buildDataUri(content, mime = 'text/html;charset=utf-8', forceDownload = false) {
+      const baseMime = forceDownload ? 'application/octet-stream;charset=utf-8' : mime;
+      try {
+        const bytes = new TextEncoder().encode(content);
+        let binary = '';
+        for (let i = 0; i < bytes.length; i += 1) {
+          binary += String.fromCharCode(bytes[i]);
+        }
+        return `data:${baseMime};base64,${btoa(binary)}`;
+      } catch (err) {
+        return `data:${baseMime},${encodeURIComponent(content)}`;
+      }
+    }
+
+    /**
+     * تحرير رابط Blob السابق
+     */
+    function revokeCurrentBlobUrl() {
+      if (currentBlobUrl) {
+        try {
+          URL.revokeObjectURL(currentBlobUrl);
+        } catch (e) {
+          // تجاهل في المتصفحات القديمة
+        }
+        currentBlobUrl = null;
+      }
+    }
+
+    /**
+     * نسخ نص مع دعم المتصفحات القديمة و iframes
+     */
+    async function copyPlainText(text, label) {
+      if (!text || !text.trim()) {
+        showToast(`لا يوجد محتوى لنسخه (${label}).`, 'error');
+        return;
+      }
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const helper = document.createElement('textarea');
+          helper.value = text;
+          helper.style.position = 'fixed';
+          helper.style.opacity = '0';
+          document.body.appendChild(helper);
+          helper.select();
+          document.execCommand('copy');
+          document.body.removeChild(helper);
+        }
+        showToast(`تم نسخ ${label} بنجاح.`, 'success');
+      } catch (err) {
+        showToast('تعذر النسخ التلقائي إلى الحافظة.', 'error');
+      }
+    }
+
+    /**
+     * تحميل موثوق في جوجل كروم (Data URI octet-stream + Blob fallback)
+     */
+    function triggerChromeDownload(content, fileName) {
+      const dataDownloadUri = buildDataUri(content, 'application/octet-stream;charset=utf-8', true);
+      try {
+        const anchor = document.createElement('a');
+        anchor.href = dataDownloadUri;
+        anchor.setAttribute('download', fileName);
+        anchor.style.display = 'none';
+        document.body.appendChild(anchor);
+        anchor.click();
+        document.body.removeChild(anchor);
+        showToast(`تم بدء تحميل "${fileName}" في جوجل كروم.`, 'success');
+      } catch (err) {
+        try {
+          const blob = new Blob([content], { type: 'application/octet-stream;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const anchor = document.createElement('a');
+          anchor.href = url;
+          anchor.setAttribute('download', fileName);
+          document.body.appendChild(anchor);
+          anchor.click();
+          document.body.removeChild(anchor);
+          setTimeout(() => URL.revokeObjectURL(url), 2500);
+          showToast(`تم بدء تحميل "${fileName}" عبر Blob.`, 'success');
+        } catch (fallbackErr) {
+          showToast('تعذر التحميل التلقائي؛ استخدم «فتح في تبويب جديد (Ctrl+S)».', 'error');
+        }
+      }
+    }
+
+    /**
+     * تحديث المعاينة الحية
+     */
+    function updatePreview() {
+      const ext = extensionSelect.value;
+      if (ext === 'html') {
+        nonHtmlPreviewOverlay.classList.add('hidden');
+        nonHtmlPreviewOverlay.classList.remove('flex');
+        htmlPreviewFrame.srcdoc = codeInput.value || '';
+      } else {
+        nonHtmlPreviewOverlay.classList.remove('hidden');
+        nonHtmlPreviewOverlay.classList.add('flex');
+      }
+    }
+
+    /**
+     * مزامنة الإحصائيات والروابط والمعاينة
+     */
+    function syncAll() {
+      const content = codeInput.value || '';
+      const ext = extensionSelect.value;
+      const mime = MIME_TYPES[ext] || 'text/plain;charset=utf-8';
+      const fileName = getSanitizedFileName();
+
+      fullFileNameBadge.textContent = fileName;
+      charCount.textContent = `${content.length.toLocaleString('ar-EG')} حرف`;
+      const bytes = new TextEncoder().encode(content).length;
+      byteSize.textContent = `${bytes.toLocaleString('ar-EG')} بايت`;
+
+      const dataUri = buildDataUri(content, mime, false);
+      dataUriInput.value = dataUri;
+      openDataUriBtn.href = dataUri || '#';
+
+      revokeCurrentBlobUrl();
+      try {
+        const blob = new Blob([content], { type: mime });
+        currentBlobUrl = URL.createObjectURL(blob);
+        blobUrlInput.value = currentBlobUrl;
+        openBlobUrlBtn.href = currentBlobUrl;
+        blobStatusBadge.textContent = 'نشط';
+      } catch (err) {
+        blobUrlInput.value = '';
+        openBlobUrlBtn.href = '#';
+        blobStatusBadge.textContent = 'غير متاح';
+      }
+
+      updatePreview();
+      syncCarelinkHub();
+    }
+
+    // إدارة الـ 12 خانة
+    function createEmptySlot(index) {
+      return { id: index + 1, title: `لينك ${index + 1}`, ext: 'html', content: '', dataUri: '' };
+    }
+
+    function isDirectUrl(text) {
+      return /^(https?:\/\/|data:|blob:)/i.test(text.trim());
+    }
+
+    function loadSlotsFromStorage() {
+      try {
+        const savedEmail = localStorage.getItem(EMAIL_STORAGE_KEY);
+        if (savedEmail && selfEmailInput) selfEmailInput.value = savedEmail;
+
+        const raw = localStorage.getItem(SLOTS_STORAGE_KEY);
+        if (!raw) return Array.from({ length: TOTAL_SLOTS }, (_, i) => createEmptySlot(i));
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return Array.from({ length: TOTAL_SLOTS }, (_, i) => createEmptySlot(i));
+
+        return Array.from({ length: TOTAL_SLOTS }, (_, i) => {
+          const item = parsed[i] || {};
+          const ext = MIME_TYPES[item.ext] ? item.ext : 'html';
+          return {
+            id: i + 1,
+            title: typeof item.title === 'string' && item.title.trim() ? item.title : `لينك ${i + 1}`,
+            ext,
+            content: typeof item.content === 'string' ? item.content : '',
+            dataUri: typeof item.dataUri === 'string' ? item.dataUri : '',
+          };
+        });
+      } catch (err) {
+        return Array.from({ length: TOTAL_SLOTS }, (_, i) => createEmptySlot(i));
+      }
+    }
+
+    function saveSlotsToStorage() {
+      try {
+        localStorage.setItem(SLOTS_STORAGE_KEY, JSON.stringify(linkSlots));
+        if (selfEmailInput) localStorage.setItem(EMAIL_STORAGE_KEY, selfEmailInput.value.trim());
+      } catch (err) {
+        // تجاهل إذا امتلأت المساحة
+      }
+      syncCarelinkHub();
+    }
+
+    function generateSlotDataUri(index) {
+      const slot = linkSlots[index];
+      if (!slot) return '';
+      const trimmed = slot.content.trim();
+      if (!trimmed) {
+        slot.dataUri = '';
+        saveSlotsToStorage();
+        return '';
+      }
+      slot.dataUri = isDirectUrl(trimmed)
+        ? trimmed
+        : buildDataUri(slot.content, MIME_TYPES[slot.ext] || 'text/plain;charset=utf-8', false);
+      saveSlotsToStorage();
+      return slot.dataUri;
+    }
+
+    function downloadSlotInChrome(index) {
+      const slot = linkSlots[index];
+      if (!slot || !slot.content.trim()) {
+        showToast(`الخانة رقم ${index + 1} فارغة.`, 'error');
+        return;
+      }
+      const safeTitle = (slot.title || `link_${index + 1}`).trim().replace(/[\\/:*?"<>|]+/g, '_') || `link_${index + 1}`;
+      const content = isDirectUrl(slot.content.trim()) ? `الرابط المحفوظ:\n${slot.content.trim()}\n` : slot.content;
+      triggerChromeDownload(content, `${safeTitle}.${slot.ext}`);
+    }
+
+    function buildSlotsSummaryText() {
+      const lines = ['قائمة الـ 12 لينك الخاصة بي (كيرلينك):', ''];
+      let filledCount = 0;
+
+      linkSlots.forEach((slot) => {
+        const hasContent = Boolean(slot.content.trim() || slot.dataUri.trim());
+        if (!hasContent) return;
+        filledCount += 1;
+        const targetLink = slot.dataUri.trim() || (isDirectUrl(slot.content.trim()) ? slot.content.trim() : '');
+        lines.push(`${slot.id}. ${slot.title} (.${slot.ext})`);
+        if (targetLink) {
+          lines.push(`   الرابط: ${targetLink}`);
+        } else {
+          lines.push(`   الكود: ${slot.content.trim().slice(0, 140)}${slot.content.trim().length > 140 ? '...' : ''}`);
+        }
+        lines.push('');
+      });
+
+      return { filledCount, text: lines.join('\n').trim() };
+    }
+
+    function renderSlotsGrid() {
+      slotsGrid.innerHTML = '';
+      linkSlots.forEach((slot, index) => {
+        const card = document.createElement('div');
+        card.className = 'flex flex-col gap-3 rounded-2xl border border-slate-800 bg-slate-950/85 p-4 transition hover:border-slate-700';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sky-500/15 text-xs font-extrabold text-sky-300">${slot.id}</span>
+            <input type="text" data-slot-title="${index}" value="${slot.title.replace(/"/g, '&quot;')}" placeholder="عنوان قصير..." class="flex-1 rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-bold text-white outline-none focus:border-sky-500" />
+            <select data-slot-ext="${index}" class="rounded-xl border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-200 outline-none focus:border-sky-500">
+              <option value="html" ${slot.ext === 'html' ? 'selected' : ''}>.html</option>
+              <option value="css" ${slot.ext === 'css' ? 'selected' : ''}>.css</option>
+              <option value="js" ${slot.ext === 'js' ? 'selected' : ''}>.js</option>
+              <option value="txt" ${slot.ext === 'txt' ? 'selected' : ''}>.txt</option>
+              <option value="json" ${slot.ext === 'json' ? 'selected' : ''}>.json</option>
+              <option value="svg" ${slot.ext === 'svg' ? 'selected' : ''}>.svg</option>
+            </select>
+          </div>
+          <textarea rows="4" data-slot-content="${index}" placeholder="الصق كوداً أو رابطاً هنا..." class="code-editor w-full resize-y rounded-xl border border-slate-800 bg-slate-900 p-2.5 text-xs text-emerald-300 placeholder-slate-600 outline-none focus:border-sky-500">${slot.content.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</textarea>
+          <input type="text" readonly data-slot-uri="${index}" value="${slot.dataUri.replace(/"/g, '&quot;')}" placeholder="الرابط المولد سيظهر هنا..." class="code-editor w-full rounded-xl border border-slate-800/80 bg-slate-900/60 px-2.5 py-1.5 text-[11px] text-sky-300 outline-none" />
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button type="button" data-slot-add-main="${index}" class="rounded-xl border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-[11px] font-bold text-slate-200 transition hover:bg-slate-700">إضافة الكود الحالي</button>
+            <button type="button" data-slot-gen="${index}" class="rounded-xl border border-sky-500/40 bg-sky-500/15 px-2.5 py-1.5 text-[11px] font-bold text-sky-200 transition hover:bg-sky-500/25">توليد رابط</button>
+            <button type="button" data-slot-download="${index}" class="rounded-xl bg-emerald-500/90 px-2.5 py-1.5 text-[11px] font-extrabold text-slate-950 transition hover:bg-emerald-400">تحميل في كروم</button>
+            <button type="button" data-slot-copy="${index}" class="rounded-xl border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-slate-800">نسخ</button>
+          </div>
+        `;
+        slotsGrid.appendChild(card);
+      });
+    }
+
+    // مركز كيرلينك
+    function getCarelinkUrl() {
+      const loc = window.location;
+      if (loc && (loc.protocol === 'https:' || loc.protocol === 'http:')) {
+        return `${loc.origin}${loc.pathname}`;
+      }
+      return dataUriInput.value || 'https://github.com';
+    }
+
+    function syncCarelinkHub() {
+      const activeCount = linkSlots.filter((s) => s.content.trim() || s.dataUri.trim()).length;
+      carelinkActiveCount.textContent = `${activeCount} / ${TOTAL_SLOTS}`;
+
+      const carelinkUrl = getCarelinkUrl();
+      carelinkUrlInput.value = carelinkUrl;
+      openCarelinkBtn.href = carelinkUrl;
+
+      carelinkMessageInput.value =
+        `تفضل رابط كيرلينك لمحول الكود إلى رابط وتحميل (مع 12 لينك جاهزة):\n${carelinkUrl}\n` +
+        `يمكنك لصق أي كود، معاينته، تحميله مباشرة في جوجل كروم، أو حفظ قائمة الـ 12 لينك لنفسك.`;
+    }
+
+    function downloadCarelinkCardHtml() {
+      const carelinkUrl = getCarelinkUrl();
+      const activeSlots = linkSlots.filter((s) => s.content.trim() || s.dataUri.trim());
+      const itemsHtml = activeSlots.length
+        ? activeSlots
+            .map((s) => {
+              const href = s.dataUri.trim() || (isDirectUrl(s.content.trim()) ? s.content.trim() : '');
+              const title = s.title.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+              return href
+                ? `<li><a href="${href}" target="_blank" rel="noopener noreferrer">${s.id}. ${title} (.${s.ext})</a></li>`
+                : `<li>${s.id}. ${title} (.${s.ext})</li>`;
+            })
+            .join('\n')
+        : '<li>لا توجد خانات مضافة بعد.</li>';
+
+      const cardHtml = `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بطاقة كيرلينك</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #020617; color: #f8fafc; padding: 2rem; }
+    .box { max-width: 720px; margin: 0 auto; background: #0f172a; border: 1px solid #f59e0b66; border-radius: 1.25rem; padding: 2rem; }
+    .badge { display: inline-block; background: #fbbf24; color: #020617; font-weight: 800; padding: 0.25rem 0.75rem; border-radius: 999px; font-size: 0.85rem; }
+    a { color: #38bdf8; word-break: break-all; }
+    li { margin: 0.5rem 0; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <span class="badge">كيرلينك</span>
+    <h1>محول الكود إلى رابط وتحميل</h1>
+    <p>رابط البرنامج: <a href="${carelinkUrl}" target="_blank" rel="noopener noreferrer">${carelinkUrl}</a></p>
+    <h2>الروابط المحفوظة (${activeSlots.length})</h2>
+    <ol>${itemsHtml}</ol>
+  </div>
+</body>
+</html>`;
+      triggerChromeDownload(cardHtml, 'carelink-card.html');
+    }
+
+    // أحداث المحرر الرئيسي
+    codeInput.addEventListener('input', () => {
+      clearTimeout(updateTimer);
+      updateTimer = setTimeout(syncAll, 140);
+    });
+    extensionSelect.addEventListener('change', syncAll);
+    fileNameInput.addEventListener('input', () => {
+      fullFileNameBadge.textContent = getSanitizedFileName();
+    });
+
+    pasteBtn.addEventListener('click', async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        codeInput.value = text;
+        syncAll();
+        showToast('تم لصق الكود من الحافظة.', 'success');
+      } catch (err) {
+        showToast('تعذر الوصول للحافظة؛ استخدم Ctrl+V داخل المحرر.', 'error');
+      }
+    });
+
+    loadSampleBtn.addEventListener('click', () => {
+      codeInput.value = SAMPLE_HTML;
+      extensionSelect.value = 'html';
+      syncAll();
+      showToast('تم تحميل النموذج التجريبي.', 'info');
+    });
+
+    clearBtn.addEventListener('click', () => {
+      codeInput.value = '';
+      syncAll();
+      showToast('تم مسح الكود.', 'info');
+    });
+
+    downloadNowBtn.addEventListener('click', () => {
+      if (!codeInput.value.trim()) {
+        showToast('أدخل كوداً أولاً قبل التحميل.', 'error');
+        return;
+      }
+      triggerChromeDownload(codeInput.value, getSanitizedFileName());
+    });
+
+    openForSaveBtn.addEventListener('click', () => {
+      if (!codeInput.value.trim()) {
+        showToast('أدخل كوداً أولاً.', 'error');
+        return;
+      }
+      const win = window.open('', '_blank');
+      if (!win) {
+        showToast('سمح المتصفح بحظر النوافذ المنبثقة؛ فعّلها للمعاينة المستقلة.', 'error');
+        return;
+      }
+      win.document.open();
+      win.document.write(codeInput.value);
+      win.document.close();
+      showToast('تم الفتح في تبويب جديد؛ اضغط Ctrl+S لحفظ الملف.', 'info');
+    });
+
+    regenerateLinksBtn.addEventListener('click', () => {
+      syncAll();
+      showToast('تم تحديث روابط Data URI و Blob.', 'success');
+    });
+
+    copyDataUriBtn.addEventListener('click', () => copyPlainText(dataUriInput.value, 'رابط Data URI'));
+    copyBlobUrlBtn.addEventListener('click', () => copyPlainText(blobUrlInput.value, 'رابط Blob'));
+    refreshPreviewBtn.addEventListener('click', () => {
+      updatePreview();
+      showToast('تم تحديث المعاينة الحية.', 'info');
+    });
+
+    // أحداث كيرلينك
+    refreshCarelinkBtn.addEventListener('click', () => {
+      syncCarelinkHub();
+      showToast('تم تحديث كيرلينك.', 'success');
+    });
+    copyCarelinkBtn.addEventListener('click', () => copyPlainText(carelinkUrlInput.value, 'كيرلينك'));
+    downloadCarelinkCardBtn.addEventListener('click', downloadCarelinkCardHtml);
+    shareCarelinkWaBtn.addEventListener('click', () => {
+      window.open(`https://wa.me/?text=${encodeURIComponent(carelinkMessageInput.value)}`, '_blank', 'noopener,noreferrer');
+    });
+    shareCarelinkTgBtn.addEventListener('click', () => {
+      window.open(`https://t.me/share/url?url=${encodeURIComponent(carelinkUrlInput.value)}&text=${encodeURIComponent(carelinkMessageInput.value)}`, '_blank', 'noopener,noreferrer');
+    });
+    shareCarelinkMailBtn.addEventListener('click', () => {
+      window.location.href = `mailto:?subject=${encodeURIComponent('كيرلينك — محول الكود إلى رابط وتحميل')}&body=${encodeURIComponent(carelinkMessageInput.value)}`;
+    });
+
+    // أحداث الـ 12 خانة
+    slotsGrid.addEventListener('input', (e) => {
+      const titleIdx = e.target.getAttribute('data-slot-title');
+      const contentIdx = e.target.getAttribute('data-slot-content');
+      if (titleIdx !== null) {
+        linkSlots[Number(titleIdx)].title = e.target.value;
+        saveSlotsToStorage();
+      } else if (contentIdx !== null) {
+        linkSlots[Number(contentIdx)].content = e.target.value;
+        saveSlotsToStorage();
+      }
+    });
+
+    slotsGrid.addEventListener('change', (e) => {
+      const extIdx = e.target.getAttribute('data-slot-ext');
+      if (extIdx !== null) {
+        const idx = Number(extIdx);
+        linkSlots[idx].ext = e.target.value;
+        if (linkSlots[idx].content.trim()) {
+          generateSlotDataUri(idx);
+          const uriInput = slotsGrid.querySelector(`[data-slot-uri="${idx}"]`);
+          if (uriInput) uriInput.value = linkSlots[idx].dataUri;
+        }
+        saveSlotsToStorage();
+      }
+    });
+
+    slotsGrid.addEventListener('click', (e) => {
+      const addMainIdx = e.target.getAttribute('data-slot-add-main');
+      const genIdx = e.target.getAttribute('data-slot-gen');
+      const dlIdx = e.target.getAttribute('data-slot-download');
+      const copyIdx = e.target.getAttribute('data-slot-copy');
+
+      if (addMainIdx !== null) {
+        const idx = Number(addMainIdx);
+        if (!codeInput.value.trim()) {
+          showToast('المحرر الرئيسي فارغ.', 'error');
+          return;
+        }
+        linkSlots[idx].content = codeInput.value;
+        linkSlots[idx].ext = extensionSelect.value;
+        if ((fileNameInput.value || '').trim()) linkSlots[idx].title = fileNameInput.value.trim();
+        generateSlotDataUri(idx);
+        renderSlotsGrid();
+        showToast(`تمت إضافة الكود الحالي إلى الخانة ${idx + 1}.`, 'success');
+      } else if (genIdx !== null) {
+        const idx = Number(genIdx);
+        const uri = generateSlotDataUri(idx);
+        const uriInput = slotsGrid.querySelector(`[data-slot-uri="${idx}"]`);
+        if (uriInput) uriInput.value = uri;
+        showToast(uri ? `تم توليد الرابط للخانة ${idx + 1}.` : `الخانة ${idx + 1} فارغة.`, uri ? 'success' : 'error');
+      } else if (dlIdx !== null) {
+        downloadSlotInChrome(Number(dlIdx));
+      } else if (copyIdx !== null) {
+        const slot = linkSlots[Number(copyIdx)];
+        copyPlainText(slot.dataUri.trim() || slot.content.trim(), `محتوى الخانة ${slot.id}`);
+      }
+    });
+
+    generateAllSlotsBtn.addEventListener('click', () => {
+      let count = 0;
+      for (let i = 0; i < TOTAL_SLOTS; i += 1) {
+        if (linkSlots[i].content.trim()) {
+          generateSlotDataUri(i);
+          count += 1;
+        }
+      }
+      renderSlotsGrid();
+      showToast(count ? `تم توليد الروابط لـ ${count} خانة.` : 'لا توجد خانات ممتلئة.', count ? 'success' : 'info');
+    });
+
+    downloadAllSlotsBtn.addEventListener('click', () => {
+      const indices = linkSlots.map((s, i) => (s.content.trim() ? i : -1)).filter((i) => i !== -1);
+      if (!indices.length) {
+        showToast('لا توجد خانات ممتلئة للتحميل.', 'error');
+        return;
+      }
+      indices.forEach((slotIdx, order) => setTimeout(() => downloadSlotInChrome(slotIdx), order * 450));
+      showToast(`جاري تحميل ${indices.length} ملفات بالتسلسل...`, 'info');
+    });
+
+    copyAllSlotsBtn.addEventListener('click', () => {
+      const { filledCount, text } = buildSlotsSummaryText();
+      if (!filledCount) {
+        showToast('لا توجد خانات ممتلئة لنسخها.', 'error');
+        return;
+      }
+      copyPlainText(text, `قائمة الـ ${filledCount} لينك`);
+    });
+
+    clearAllSlotsBtn.addEventListener('click', () => {
+      linkSlots = Array.from({ length: TOTAL_SLOTS }, (_, i) => createEmptySlot(i));
+      saveSlotsToStorage();
+      renderSlotsGrid();
+      showToast('تم تفريغ جميع الخانات الـ 12.', 'info');
+    });
+
+    selfEmailInput.addEventListener('input', saveSlotsToStorage);
+
+    sendEmailSelfBtn.addEventListener('click', () => {
+      const { filledCount, text } = buildSlotsSummaryText();
+      if (!filledCount) {
+        showToast('أضف محتوى في خانة واحدة على الأقل.', 'error');
+        return;
+      }
+      const to = encodeURIComponent((selfEmailInput.value || '').trim());
+      window.location.href = `mailto:${to}?subject=${encodeURIComponent(`قائمة الـ 12 لينك (${filledCount})`)}&body=${encodeURIComponent(text)}`;
+    });
+
+    sendWhatsAppSelfBtn.addEventListener('click', () => {
+      const { filledCount, text } = buildSlotsSummaryText();
+      if (!filledCount) {
+        showToast('أضف محتوى في خانة واحدة على الأقل.', 'error');
+        return;
+      }
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+    });
+
+    sendTelegramSelfBtn.addEventListener('click', () => {
+      const { filledCount, text } = buildSlotsSummaryText();
+      if (!filledCount) {
+        showToast('أضف محتوى في خانة واحدة على الأقل.', 'error');
+        return;
+      }
+      window.open(`https://t.me/share/url?url=${encodeURIComponent(getCarelinkUrl())}&text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+    });
+
+    downloadReportHtmlBtn.addEventListener('click', () => {
+      const { filledCount } = buildSlotsSummaryText();
+      if (!filledCount) {
+        showToast('لا توجد خانات ممتلئة لإنشاء التقرير.', 'error');
+        return;
+      }
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const rows = linkSlots
+        .filter((s) => s.content.trim() || s.dataUri.trim())
+        .map((s) => {
+          const href = s.dataUri.trim() || (isDirectUrl(s.content.trim()) ? s.content.trim() : '');
+          const title = s.title.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          return `<li><strong>${s.id}. ${title}</strong> (.${s.ext}) ${href ? `— <a href="${href}" target="_blank" rel="noopener noreferrer">فتح</a>` : ''}</li>`;
+        })
+        .join('\n');
+      const reportHtml = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8" /><title>تقرير 12 لينك</title></head><body style="font-family:system-ui;background:#0f172a;color:#f8fafc;padding:2rem;"><h1>تقرير الـ 12 لينك (${dateStr})</h1><ol>${rows}</ol></body></html>`;
+      triggerChromeDownload(reportHtml, `12-links-report-${dateStr}.html`);
+    });
+
+    downloadReportTxtBtn.addEventListener('click', () => {
+      const { filledCount, text } = buildSlotsSummaryText();
+      if (!filledCount) {
+        showToast('لا توجد خانات ممتلئة لإنشاء التقرير.', 'error');
+        return;
+      }
+      const dateStr = new Date().toISOString().slice(0, 10);
+      triggerChromeDownload(text, `12-links-report-${dateStr}.txt`);
+    });
+
+    window.addEventListener('beforeunload', revokeCurrentBlobUrl);
+
+    // تشغيل أولي
+    linkSlots = loadSlotsFromStorage();
+    renderSlotsGrid();
+    codeInput.value = SAMPLE_HTML;
+    syncAll();
+  </script>
+</body>
+</html>
