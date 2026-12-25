@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تطبيق بنك الأسئلة الشامل | زراعة دمنهور</title>
+    <!-- تحميل Tailwind CSS للتصميم المتجاوب والعصري -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- تحميل خط Cairo / Tajawal العربي لوضوح القراءة -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f0f4f2;
+            color: #1e293b;
+        }
+        /* تخصيص شريط التمرير */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #e2e8f0;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #15803d;
+            border-radius: 4px;
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- الشريط العلوي للتطبيق (Header) -->
+    <header class="bg-gradient-to-l from-emerald-900 via-emerald-800 to-teal-900 text-white shadow-lg sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 py-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-xs font-bold px-2.5 py-1 rounded-full">الفرقة الثانية</span>
+                        <span class="text-emerald-200 text-xs">كلية الزراعة - جامعة دمنهور</span>
+                    </div>
+                    <h1 class="text-xl md:text-2xl font-extrabold mt-1 tracking-tight">🌿 بنك الأسئلة التفاعلي للفاينل</h1>
+                </div>
+
+                <!-- أزرار التنقل بين الأوضاع الرئيسية -->
+                <nav class="flex flex-wrap gap-2 bg-emerald-950/50 p-1.5 rounded-xl border border-emerald-700/50">
+                    <button onclick="switchTab('review')" id="tab-review" class="tab-btn flex-1 md:flex-none px-4 py-2 rounded-lg text-sm font-bold transition-all bg-emerald-600 text-white shadow">
+                        📖 التصفح والمراجعة
+                    </button>
+                    <button onclick="switchTab('quiz')" id="tab-quiz" class="tab-btn flex-1 md:flex-none px-4 py-2 rounded-lg text-sm font-bold transition-all text-emerald-100 hover:bg-emerald-800/60">
+                        🎯 وضع الاختبار (Quiz)
+                    </button>
+                    <button onclick="switchTab('add')" id="tab-add" class="tab-btn flex-1 md:flex-none px-4 py-2 rounded-lg text-sm font-bold transition-all text-emerald-100 hover:bg-emerald-800/60">
+                        ➕ إضافة سؤال
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- شريط الإحصائيات السريعة -->
+    <div class="bg-white border-b border-slate-200 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4 text-sm">
+            <div class="flex items-center gap-4">
+                <span class="text-slate-600">إجمالي الأسئلة: <strong id="stat-total" class="text-emerald-700 font-extrabold">0</strong></span>
+                <span class="text-slate-300">|</span>
+                <span class="text-slate-600">تمت مراجعتها: <strong id="stat-reviewed" class="text-blue-600 font-extrabold">0</strong></span>
+                <span class="text-slate-300">|</span>
+                <span class="text-slate-600">أعلى درجة اختبار: <strong id="stat-highscore" class="text-amber-600 font-extrabold">0%</strong></span>
+            </div>
+            <button onclick="resetProgress()" class="text-xs text-rose-600 hover:text-rose-800 font-semibold underline">
+                إعادة ضبط التقدم المحفوظ
+            </button>
+        </div>
+    </div>
+
+    <!-- المحتوى الرئيسي للتطبيق -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 py-6">
+
+        <!-- ========================================================= -->
+        <!-- القسم الأول: وضع التصفح والمراجعة (Review Mode) -->
+        <!-- ========================================================= -->
+        <section id="section-review" class="fade-in">
+            <!-- أدوات البحث والفلترة -->
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 mb-6">
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                    <div class="md:col-span-5 relative">
+                        <input type="text" id="searchInput" placeholder="ابحث عن سؤال، مصطلح، أو إجابة..." 
+                            class="w-full pl-4 pr-10 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+                        <span class="absolute right-3 top-2.5 text-slate-400">🔍</span>
+                    </div>
+                    <div class="md:col-span-4">
+                        <select id="subjectSelect" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="all">📚 جميع المقررات الدراسية</option>
+                            <option value="biochem">🧪 الكيمياء الحيوية (نظري وعملي)</option>
+                            <option value="animal">🐄 الإنتاج الحيواني والسمكي والدواجن</option>
+                            <option value="hort">🌱 أساسيات البساتين (زينة وفاكهة وخضر)</option>
+                            <option value="soil">🌍 أساسيات علم الأراضي</option>
+                            <option value="physio">🍃 فسيولوجيا النبات العام</option>
+                            <option value="entom">🐞 أسس علم الحشرات</option>
+                            <option value="crops">🌾 أساسيات إنتاج المحاصيل الحقلية</option>
+                        </select>
+                    </div>
+                    <div class="md:col-span-3 flex gap-2">
+                        <button onclick="toggleAllAnswers(true)" class="flex-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 py-2.5 px-3 rounded-xl text-xs font-bold transition">
+                            إظهار الكل
+                        </button>
+                        <button onclick="toggleAllAnswers(false)" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 py-2.5 px-3 rounded-xl text-xs font-bold transition">
+                            إخفاء الكل
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- قائمة الأسئلة -->
+            <div id="questionsList" class="space-y-4">
+                <!-- يتم توليد الأسئلة هنا عبر JS -->
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- القسم الثاني: وضع الاختبار التفاعلي (Quiz Mode) -->
+        <!-- ========================================================= -->
+        <section id="section-quiz" class="hidden fade-in">
+            <!-- شاشة إعداد الاختبار -->
+            <div id="quiz-setup" class="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200 max-w-2xl mx-auto text-center">
+                <div class="w-16 h-16 bg-emerald-100 text-emerald-700 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-4">
+                    🎯
+                </div>
+                <h2 class="text-2xl font-extrabold text-slate-800 mb-2">اختبر معلوماتك قبل الفاينل</h2>
+                <p class="text-slate-600 text-sm mb-6">اختر المقرر الدراسي وعدد الأسئلة لبدء اختبار تفاعلي مع تصحيح فوري وعرض شرح الإجابات في النهاية.</p>
+
+                <div class="space-y-4 text-right mb-6">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1.5">اختر المادة:</label>
+                        <select id="quiz-subject" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-emerald-500">
+                            <option value="all">اختبار شامل (جميع المواد)</option>
+                            <option value="biochem">الكيمياء الحيوية (نظري وعملي)</option>
+                            <option value="animal">الإنتاج الحيواني والسمكي والدواجن</option>
+                            <option value="hort">أساسيات البساتين (زينة وفاكهة وخضر)</option>
+                            <option value="soil">أساسيات علم الأراضي</option>
+                            <option value="physio">فسيولوجيا النبات العام</option>
+                            <option value="entom">أسس علم الحشرات</option>
+                            <option value="crops">أساسيات إنتاج المحاصيل الحقلية</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1.5">عدد أسئلة الاختبار:</label>
+                        <select id="quiz-count" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-emerald-500">
+                            <option value="5">5 أسئلة (اختبار سريع)</option>
+                            <option value="10" selected>10 أسئلة (متوسط)</option>
+                            <option value="20">20 سؤال (مكثف)</option>
+                            <option value="999">جميع أسئلة المادة المختارة</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button onclick="startQuiz()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 px-6 rounded-xl shadow-md transition transform active:scale-98">
+                    ابدأ الاختبار الآن 🚀
+                </button>
+            </div>
+
+            <!-- شاشة أداء الاختبار -->
+            <div id="quiz-active" class="hidden max-w-3xl mx-auto">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <!-- شريط التقدم ورقم السؤال -->
+                    <div class="flex items-center justify-between mb-3 text-sm font-bold">
+                        <span class="text-emerald-700" id="quiz-progress-text">السؤال 1 من 10</span>
+                        <span class="bg-slate-100 text-slate-600 px-3 py-1 rounded-lg text-xs" id="quiz-subject-badge">المادة</span>
+                    </div>
+                    <div class="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden mb-6">
+                        <div id="quiz-progress-bar" class="bg-emerald-600 h-full transition-all duration-300" style="width: 10%"></div>
+                    </div>
+
+                    <!-- نص السؤال -->
+                    <h3 id="quiz-question-text" class="text-lg md:text-xl font-bold text-slate-800 mb-6 leading-relaxed">
+                        نص السؤال هنا...
+                    </h3>
+
+                    <!-- خيارات الإجابة -->
+                    <div id="quiz-options-container" class="space-y-3 mb-6">
+                        <!-- يتم توليد الخيارات هنا -->
+                    </div>
+
+                    <!-- التغذية الراجعة الفورية بعد الاختيار -->
+                    <div id="quiz-feedback" class="hidden p-4 rounded-xl mb-6 text-sm leading-relaxed"></div>
+
+                    <!-- أزرار التحكم -->
+                    <div class="flex justify-between items-center pt-4 border-t border-slate-100">
+                        <button onclick="quitQuiz()" class="text-slate-500 hover:text-rose-600 text-sm font-semibold">
+                            إنهاء الاختبار
+                        </button>
+                        <button id="quiz-next-btn" onclick="nextQuizQuestion()" class="hidden bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-6 rounded-xl shadow transition">
+                            السؤال التالي ←
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- شاشة نتيجة الاختبار -->
+            <div id="quiz-result" class="hidden max-w-3xl mx-auto space-y-6">
+                <div class="bg-white p-8 rounded-2xl shadow-sm border border-slate-200 text-center">
+                    <div id="result-emoji" class="text-5xl mb-3">🏆</div>
+                    <h2 class="text-2xl font-extrabold text-slate-800 mb-1">انتهى الاختبار!</h2>
+                    <p class="text-slate-500 text-sm mb-6">إليك ملخص أدائك في هذا الاختبار</p>
+
+                    <div class="grid grid-cols-3 gap-4 max-w-md mx-auto mb-6">
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                            <div class="text-xs text-slate-500 mb-1">النتيجة النهائية</div>
+                            <div id="result-percentage" class="text-2xl font-extrabold text-emerald-600">0%</div>
+                        </div>
+                        <div class="bg-emerald-50 p-4 rounded-xl border border-emerald-200">
+                            <div class="text-xs text-emerald-700 mb-1">إجابات صحيحة</div>
+                            <div id="result-correct" class="text-2xl font-extrabold text-emerald-700">0</div>
+                        </div>
+                        <div class="bg-rose-50 p-4 rounded-xl border border-rose-200">
+                            <div class="text-xs text-rose-700 mb-1">إجابات خاطئة</div>
+                            <div id="result-wrong" class="text-2xl font-extrabold text-rose-700">0</div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap justify-center gap-3">
+                        <button onclick="resetQuizScreen()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-6 rounded-xl shadow transition">
+                            إجراء اختبار جديد 🔄
+                        </button>
+                        <button onclick="switchTab('review')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2.5 px-6 rounded-xl transition">
+                            العودة للمراجعة 📖
+                        </button>
+                    </div>
+                </div>
+
+                <!-- مراجعة أخطاء الاختبار -->
+                <div id="quiz-review-list" class="space-y-4"></div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- القسم الثالث: إضافة سؤال جديد (Add Question Mode) -->
+        <!-- ========================================================= -->
+        <section id="section-add" class="hidden fade-in max-w-2xl mx-auto">
+            <div class="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200">
+                <h2 class="text-xl font-extrabold text-slate-800 mb-2">➕ إضافة سؤال جديد لبنك الأسئلة</h2>
+                <p class="text-slate-500 text-sm mb-6">سيتم حفظ سؤالك تلقائياً في متصفحك وسيظهر في وضع المراجعة والاختبارات.</p>
+
+                <form id="addQuestionForm" class="space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1">المادة الدراسية:</label>
+                            <select id="new-q-subject" required class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+                                <option value="biochem">الكيمياء الحيوية</option>
+                                <option value="animal">الإنتاج الحيواني والسمكي والدواجن</option>
+                                <option value="hort">أساسيات البساتين</option>
+                                <option value="soil">أساسيات علم الأراضي</option>
+                                <option value="physio">فسيولوجيا النبات العام</option>
+                                <option value="entom">أسس علم الحشرات</option>
+                                <option value="crops">إنتاج المحاصيل الحقلية</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1">نوع السؤال:</label>
+                            <select id="new-q-type" onchange="toggleNewQuestionOptions()" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+                                <option value="tf">صح أو خطأ</option>
+                                <option value="mcq">اختيار من متعدد</option>
+                                <option value="essay">مقالي / علل / مسألة</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">نص السؤال:</label>
+                        <textarea id="new-q-text" rows="2" required placeholder="اكتب نص السؤال هنا..." class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm"></textarea>
+                    </div>
+
+                    <!-- خيارات الصح والخطأ -->
+                    <div id="new-tf-box">
+                        <label class="block text-sm font-bold text-slate-700 mb-1">الإجابة الصحيحة:</label>
+                        <select id="new-tf-correct" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+                            <option value="0">صح (✓)</option>
+                            <option value="1">خطأ (×)</option>
+                        </select>
+                    </div>
+
+                    <!-- خيارات الاختيار من متعدد -->
+                    <div id="new-mcq-box" class="hidden space-y-2">
+                        <label class="block text-sm font-bold text-slate-700">الخيارات الأربعة:</label>
+                        <input type="text" id="opt-0" placeholder="الخيار الأول (أ)" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-sm">
+                        <input type="text" id="opt-1" placeholder="الخيار الثاني (ب)" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-sm">
+                        <input type="text" id="opt-2" placeholder="الخيار الثالث (ج)" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-sm">
+                        <input type="text" id="opt-3" placeholder="الخيار الرابع (د)" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-sm">
+                        <label class="block text-sm font-bold text-slate-700 pt-1">رقم الخيار الصحيح:</label>
+                        <select id="new-mcq-correct" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+                            <option value="0">الخيار الأول (أ)</option>
+                            <option value="1">الخيار الثاني (ب)</option>
+                            <option value="2">الخيار الثالث (ج)</option>
+                            <option value="3">الخيار الرابع (د)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">الشرح / التصحيح / الحل النموذجي:</label>
+                        <textarea id="new-q-explanation" rows="2" required placeholder="اكتب الإجابة النموذجية أو سبب الخطأ..." class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm"></textarea>
+                    </div>
+
+                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-6 rounded-xl shadow transition">
+                        حفظ السؤال في التطبيق 💾
+                    </button>
+                </form>
+
+                <!-- صندوق تنبيه مخصص بدلاً من alert -->
+                <div id="custom-toast" class="hidden mt-4 p-3 rounded-xl bg-emerald-100 text-emerald-800 text-sm font-bold text-center">
+                    ✅ تم حفظ السؤال بنجاح!
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- التذييل (Footer) -->
+    <footer class="bg-slate-800 text-slate-300 py-4 text-center text-xs mt-auto">
+        <p>تطبيق المراجعة النهائية لطلاب كلية الزراعة - جامعة دمنهور | يعمل دون اتصال بالإنترنت بعد التحميل</p>
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- البرمجة والبيانات (JavaScript) -->
+    <!-- ========================================================= -->
+    <script>
+        // أسماء المواد وألوانها
+        const SUBJECTS = {
+            biochem: { name: "الكيمياء الحيوية (نظري وعملي)", badge: "bg-purple-100 text-purple-800" },
+            animal: { name: "الإنتاج الحيواني والسمكي والدواجن", badge: "bg-amber-100 text-amber-800" },
+            hort: { name: "أساسيات البساتين (زينة وفاكهة وخضر)", badge: "bg-emerald-100 text-emerald-800" },
+            soil: { name: "أساسيات علم الأراضي", badge: "bg-orange-100 text-orange-800" },
+            physio: { name: "فسيولوجيا النبات العام", badge: "bg-teal-100 text-teal-800" },
+            entom: { name: "أسس علم الحشرات", badge: "bg-rose-100 text-rose-800" },
+            crops: { name: "أساسيات إنتاج المحاصيل الحقلية", badge: "bg-lime-100 text-lime-800" }
+        };
+
+        // قاعدة البيانات الأساسية للأسئلة (منقحة ومصححة)
+        const DEFAULT_QUESTIONS = [
+            // --- 1. الكيمياء الحيوية ---
+            { id: 1, subject: "biochem", type: "tf", q: "يعطي اختبار موليش نتيجة موجبة مع السكريات الألدهيدية دون الكيتونية.", options: ["صح (✓)", "خطأ (×)"], correct: 1, explanation: "خطأ (×) — يعطي اختبار موليش نتيجة موجبة (حلقة بنفسجية) مع جميع السكريات سواء كانت ألدهيدية أو كيتونية، أحادية أو ثنائية أو عديدة." },
+            { id: 2, subject: "biochem", type: "tf", q: "يعتبر رقم البيروكسيد دليل على مدى حدوث التزنخ التأكسدي بالزيت أو الدهن.", options: ["صح (✓)", "خطأ (×)"], correct: 0, explanation: "صح (✓) — يقيس رقم البيروكسيد كمية البيروكسيدات المتكونة نتيجة أكسدة الأحماض الدهنية غير المشبعة." },
+            { id: 3, subject: "biochem", type: "tf", q: "تكون لون أرجواني في اختبار موليش يعني وجود سكر في العينة دون تحديد نوعيته.", options: ["صح (✓)", "خطأ (×)"], correct: 0, explanation: "صح (✓) — هو اختبار عام للكشف عن الكربوهيدرات فقط." },
+            { id: 4, subject: "biochem", type: "tf", q: "تعتمد القدرة الاختزالية في السكريات على وجود مجاميع ألدهيدية وكيتونية حرة.", options: ["صح (✓)", "خطأ (×)"], correct: 0, explanation: "صح (✓)" },
+            { id: 5, subject: "biochem", type: "tf", q: "من التقديرات التي تفيد في معرفة تركيب الزيت أو الدهن هي قيمة الحامض.", options: ["صح (✓)", "خطأ (×)"], correct: 1, explanation: "خطأ (×) — قيمة رقم اليود وقيمة التصبن تفيد في معرفة التركيب، أما قيمة الحامض فتدل على التزنخ التحللي (نسبة الأحماض الدهنية الحرة)." },
+            { id: 6, subject: "biochem", type: "tf", q: "في الوسط الحامضي الضعيف تظهر القدرة الاختزالية للسكريات الثنائية دون الأحادية.", options: ["صح (✓)", "خطأ (×)"], correct: 1, explanation: "خطأ (×) — في الوسط الحامضي الضعيف (اختبار بارفويد) تختفي القدرة الاختزالية للسكريات الثنائية وتظهر للأحادية فقط." },
+            { id: 7, subject: "biochem", type: "tf", q: "يعتبر اختبار بيال متخصص تخصص مطلق للسكريات الخماسية.", options: ["صح (✓)", "خطأ (×)"], correct: 1, explanation: "خطأ (×) — ليس متخصص تخصص مطلق، لكن ناتج تجفيف السكريات الخماسية (الفورفورال) يتكون أسرع ويعطي لون أزرق مخضر." },
+            { id: 8, subject: "biochem", type: "tf", q: "قيمة التصبن تعطي دلالة على طبيعة الأحماض الدهنية الموجودة في الزيت أو الدهن.", options: ["صح (✓)", "خطأ (×)"], correct: 0, explanation: "صح (✓) — تتناسب قيمة التصبن عكسياً مع متوسط الوزن الجزيئي للأحماض الدهنية." },
+            { id: 9, subject: "biochem", type: "tf", q: "أوسازون كل سكر له شكل معين ونقطة انصهار ولكن تتكون الأوسازونات في نفس المدة.", options: ["صح (✓)", "خطأ (×)"], correct: 1, explanation: "خطأ (×) — يختلف زمن تكوين الأوسازون من سكر لآخر (الفركتوز أسرع من الجلوكوز)." },
+            { id: 10, subject: "biochem", type: "tf", q: "يحلل إنزيم الكتاليز فوق أكسيد الهيدروجين H2O2 إلى ماء وأكسجين ذري نشط.", options: ["صح (✓)", "خطأ (×)"], correct: 1, explanation: "خطأ (×) — يحلله الكتاليز إلى ماء وأكسجين جزيئي غير نشط (O2)، بينما إنزيم البيروكسيديز يعطي أكسجين ذري نشط." },
+            { id: 11, subject: "biochem", type: "tf", q: "يكون البروتين أكثر ذائبية عند نقطة التعادل الكهربي (pI).", options: ["صح (✓)", "خطأ (×)"], correct: 1, explanation: "خطأ (×) — يكون البروتين أقل ذائبية ويترسب عند نقطة التعادل الكهربي لأن محصلة شحناته تساوي صفر." },
+            { id: 12, subject: "biochem", type: "mcq", q: "الرابطة في جزيء السكروز هي:", options: ["1-2 جلوكوسيدية", "1-2 جليكوسيدية", "2-1 فركتوسيدية", "1-4 جليكوسيدية"], correct: 1, explanation: "الإجابة: 1-2 جليكوسيدية (تربط كربون 1 في الألفا جلوكوز مع كربون 2 في البيتا فركتوز، لذا السكروز سكر غير مختزل)." },
+            { id: 13, subject: "biochem", type: "mcq", q: "يتأكسد الجلوكوز في وجود حامض النيتريك المركز إلى حامض:", options: ["جلوكوسكاريك", "جلوسيتول", "الميوسيك", "جلوكونيك"], correct: 0, explanation: "الإجابة: حامض جلوكوسكاريك (أكسدة قوية لمجموعتي الألدهيد والكحول الأولي)." },
+            { id: 14, subject: "biochem", type: "mcq", q: "أكبر رقم يودي يكون للحامض الدهني:", options: ["كابريك", "أوليك", "أراكيدونيك", "لينوليك"], correct: 2, explanation: "الإجابة: أراكيدونيك (يحتوي على 4 روابط مزدوجة، وكلما زادت الروابط المزدوجة زاد الرقم اليودي)." },
+            { id: 15, subject: "biochem", type: "essay", q: "مسألة: في تجربة لتقدير فيتامين C في عينة عصير جوافة استهلك 10 مل من العينة 7 مل من الصبغة، بينما في المحلول القياسي (1 مجم/مل) استهلك 10 مل منه 15 مل من الصبغة. احسب تركيز فيتامين C في 100 مل عينة.", explanation: "الحل:<br>1. كمية فيتامين C في 10 مل قياسي = 10 × 1 = 10 مجم (تعادل 15 مل صبغة).<br>2. كمية فيتامين C في 10 مل عينة = (7 × 10) ÷ 15 = 4.67 مجم.<br>3. تركيز فيتامين C في 100 مل عينة = (4.67 × 100) ÷ 10 = <b>46.7 مجم / 100 مل</b>." },
+
+            // --- 2. الإنتاج الحيواني والسمكي والدواجن ---
+            { id: 16, subject: "animal", type: "tf", q: "يتسبب الجسم الأصفر المتحوصل في استمرار شياع الحيوانات.", options: ["صح (✓)", "خطأ (×)"], correct: 1, explanation: "خطأ (×) — يتسبب في انقطاع الشياع لإفرازه المستمر للبروجسترون، أما حويصلات جراف المتحوصلة فتسبب استمرار الشياع." },
+            { id: 17, subject: "animal", type: "tf", q: "تستخدم الأبقار الممتازة وراثياً كمستقبلات عند إجراء نقل الأجنة.", options: ["صح (✓)", "خطأ (×)"], correct: 1, explanation: "خطأ (×) — تستخدم كمعطيات للبويضات (Donors)، أما المستقبلات فتكون منخفضة القيمة الوراثية." },
+            { id: 18, subject: "animal", type: "tf", q: "تجرى عملية الوزن للحيوانات بعد وجبة الإفطار وقبل السقي صباحاً.", options: ["صح (✓)", "خطأ (×)"], correct: 1, explanation: "خطأ (×) — تجرى صباحاً على الريق (قبل الأكل والشرب) لتجنب تأثير محتويات الكرش." },
+            { id: 19, subject: "animal", type: "tf", q: "تتحمل أبقار الفريزيان الارتفاع في درجة الحرارة أكثر من الأبقار الآسيوية (الزيبو).", options: ["صح (✓)", "خطأ (×)"], correct: 1, explanation: "خطأ (×) — أبقار الزيبو (ذات السنام) تتحمل الحرارة المرتفعة أكثر بكثير من الفريزيان الأوروبي." },
+            { id: 20, subject: "animal", type: "tf", q: "تنتشر الغدد الإفرازية في كرش الحيوانات المجترة.", options: ["صح (✓)", "خطأ (×)"], correct: 1, explanation: "خطأ (×) — الكرش خالٍ تماماً من الغدد الإفرازية، ويتم الهضم فيه بواسطة الأحياء الدقيقة." },
+            { id: 21, subject: "animal", type: "tf", q: "إذا ولدت بقرة توأماً من ذكر وأنثى فإنه يتم الاحتفاظ بهما من أجل التناسل.", options: ["صح (✓)", "خطأ (×)"], correct: 1, explanation: "خطأ (×) — الأنثى تكون عقيمة بنسبة 90% وتعرف بالتوأم الخنثى (Freemartin)." },
+            { id: 22, subject: "animal", type: "tf", q: "يزداد تركيز الأكسجين O2 في مياه أحواض تربية الأسماك نهاراً ويقل عند الفجر.", options: ["صح (✓)", "خطأ (×)"], correct: 0, explanation: "صح (✓) — بسبب البناء الضوئي للطحالب نهاراً وتوقفه ليلاً مع استمرار التنفس." },
+            { id: 23, subject: "animal", type: "tf", q: "في حالة التنظيم الأسموزي لأسماك المياه العذبة يكون جسم السمكة Hypertonic بينما البيئة المائية Hypotonic.", options: ["صح (✓)", "خطأ (×)"], correct: 0, explanation: "صح (✓) — لذلك يدخل الماء جسم السمكة باستمرار وتقوم الكلى بإخراج بول مخفف." },
+            { id: 24, subject: "animal", type: "tf", q: "تحتاج كتاكيت التسمين إلى 23% بروتين في مرحلة البادي و 19% بروتين في مرحلة الناهي.", options: ["صح (✓)", "خطأ (×)"], correct: 0, explanation: "صح (✓)" },
+            { id: 25, subject: "animal", type: "mcq", q: "يعتبر هرمون ............... المسؤول عن نزول اللبن:", options: ["الأوكسيتوسين", "البروجسترون", "الاستروجين", "البرولاكتين"], correct: 0, explanation: "الإجابة: الأوكسيتوسين (يسبب انقباض الخلايا العضلية الطلائية بالحويصلات اللبنية، بينما البرولاكتين مسؤول عن تكوين اللبن)." },
+            { id: 26, subject: "animal", type: "mcq", q: "تعتبر الإبل من شبيهات المجترات لغياب:", options: ["الشبكية", "الورقية", "الأنفحة", "الكرش"], correct: 1, explanation: "الإجابة: الورقية (تتكون معدة الإبل من 3 غرف فقط وتغيب فيها الورقية)." },
+
+            // --- 3. البساتين ---
+            { id: 27, subject: "hort", type: "tf", q: "يتبع نبات الجلاديولس Gladiolus hybrida مجموعة الأبصال المزهرة الصيفية.", options: ["صح (✓)", "خطأ (×)"], correct: 0, explanation: "صح (✓) — ويتكاثر خضرياً بالكورمات." },
+            { id: 28, subject: "hort", type: "tf", q: "أشجار النخيل تتميز عن باقي أشجار الزينة بأن ساقها منتظم غير متفرع ما عدا نخيل البلح.", options: ["صح (✓)", "خطأ (×)"], correct: 1, explanation: "خطأ (×) — ما عدا نخيل الدوم (Hyphaene thebaica) حيث تتفرع ساقه ثنائياً." },
+            { id: 29, subject: "hort", type: "tf", q: "ثمرة التفاح حقيقية حيث تتكون من المبيض فقط.", options: ["صح (✓)", "خطأ (×)"], correct: 1, explanation: "خطأ (×) — ثمرة كاذبة لأن الجزء الذي يؤكل يتكون من التخت المتشحم." },
+            { id: 30, subject: "hort", type: "tf", q: "أشجار الفاكهة النامية على أصول مقصرة تدفعها للنمو الخضري.", options: ["صح (✓)", "خطأ (×)"], correct: 1, explanation: "خطأ (×) — تدفعها للنمو الثمري والتبكير في الإثمار وتصغير حجم الشجرة." },
+            { id: 31, subject: "hort", type: "tf", q: "يعتبر العنب البناتي حالة خاصة من العقد البكري تسمى Stenospermocarpy.", options: ["صح (✓)", "خطأ (×)"], correct: 0, explanation: "صح (✓) — يحدث تلقيح وإخصاب ثم يجهض الجنين مبكراً فتتكون ثمار عديمة البذور." },
+            { id: 32, subject: "hort", type: "tf", q: "تنتقل الأمراض الفيروسية في التكاثر الجنسي كثيراً مقارنة بالتكاثر الخضري.", options: ["صح (✓)", "خطأ (×)"], correct: 1, explanation: "خطأ (×) — تنتقل الأمراض الفيروسية بكثرة في التكاثر الخضري (العقل، الدرنات، التطعيم)." },
+            { id: 33, subject: "hort", type: "tf", q: "تزرع البطاطس بالدرنات والخرشوف بالكورمات والثوم بالفصوص.", options: ["صح (✓)", "خطأ (×)"], correct: 1, explanation: "خطأ (×) — الخرشوف يتكاثر خضرياً بالتفصيص (الأمهات أو الفسائل) وليس بالكورمات." },
+            { id: 34, subject: "hort", type: "essay", q: "علل: تستفيد النباتات من التفاوت بين درجات حرارة الليل والنهار.", explanation: "الإجابة: لأن ارتفاع الحرارة نهاراً ينشط البناء الضوئي، بينما انخفاض الحرارة ليلاً يقلل من معدل الهدم بالتنفس، مما يزيد من صافي الكربوهيدرات المخزنة ويرفع المحصول." },
+
+            // --- 4. أساسيات علم الأراضي ---
+            { id: 35, subject: "soil", type: "tf", q: "الكثافة الظاهرية والحقيقية وقوام التربة من الصفات الثابتة للتربة.", options: ["صح (✓)", "خطأ (×)"], correct: 1, explanation: "خطأ (×) — الكثافة الحقيقية وقوام التربة فقط من الصفات الثابتة، أما الكثافة الظاهرية فمتغيرة تتأثر بالحرث والخدمة." },
+            { id: 36, subject: "soil", type: "tf", q: "زيادة الصوديوم المدمص يقلل من ثبات حبيبات التربة ضد الماء.", options: ["صح (✓)", "خطأ (×)"], correct: 0, explanation: "صح (✓) — يسبب الصوديوم تشتت حبيبات الطين وتدهور بناء التربة وسوء التهوية والنفاذية." },
+            { id: 37, subject: "soil", type: "tf", q: "في مجموعة معادن الكاؤولينيت ترتبط طبقتين من التتراهيدرال مع طبقة من الأوكتاهيدرال.", options: ["صح (✓)", "خطأ (×)"], correct: 1, explanation: "خطأ (×) — الكاؤولينيت معدن طين من النوع 1:1 (طبقة تتراهيدرال واحدة مع طبقة أوكتاهيدرال واحدة)." },
+            { id: 38, subject: "soil", type: "mcq", q: "إذا كان رقم pH في محلول هو 5 وفي محلول آخر هو 6 فإن تركيز أيونات الهيدروجين في المحلول الأول:", options: ["ضعف الثاني", "4 أضعاف الثاني", "10 أضعاف الثاني", "أقل من الثاني"], correct: 2, explanation: "الإجابة: 10 أضعاف الثاني (لأن مقياس pH لوغاريتمي عشري سالب)." },
+            { id: 39, subject: "soil", type: "mcq", q: "السعة الحقلية للتربة هي المحتوى الرطوبي عند شد رطوبي:", options: ["15 بار", "1/3 بار", "صفر بار", "31 بار"], correct: 1, explanation: "الإجابة: 1/3 بار (بينما نقطة الذبول الدائمة عند 15 بار، والماء الهيجروسكوبي عند 31 بار)." },
+            { id: 40, subject: "soil", type: "mcq", q: "تحدث عملية المعدنة Mineralization عند إضافة مخلفات عضوية نسبة C/N بها حوالي:", options: ["90:1", "24:1", "9:1", "50:1"], correct: 2, explanation: "الإجابة: 9:1 (عندما تكون نسبة C/N أقل من 20:1 تنشط المعدنة وينطلق النيتروجين المعدني)." },
+            { id: 41, subject: "soil", type: "essay", q: "مسألة: اسطوانة تربة حجمها الكلي 500 سم³ وكتلتها الرطبة 720 جم وكتلتها الجافة تماماً 600 جم. احسب الكثافة الظاهرية والمحتوى الرطوبي بالكتلة.", explanation: "الحل:<br>1. الكثافة الظاهرية = الكتلة الجافة ÷ الحجم الكلي = 600 ÷ 500 = <b>1.2 جم/سم³</b>.<br>2. المحتوى الرطوبي بالكتلة = (720 - 600) ÷ 600 = 120 ÷ 600 = <b>0.20 جم/جم (20%)</b>." },
+
+            // --- 5. فسيولوجيا النبات ---
+            { id: 42, subject: "physio", type: "mcq", q: "يعتمد انتقال الماء من خلية إلى أخرى على:", options: ["فرق الجهد المائي بين الخليتين", "فرق الضغط الأسموزي", "فرق الضغط الجداري", "فرق ضغط الامتلاء"], correct: 0, explanation: "الإجابة: فرق الجهد المائي بين الخليتين (ينتقل الماء دائماً من الجهد المائي الأعلى إلى الجهد المائي الأقل)." },
+            { id: 43, subject: "physio", type: "mcq", q: "عندما يزداد تركيز CO2 في الغرفة الثغرية لأوراق النبات:", options: ["يقوم النبات بفتح الثغور", "يزيد معدل النتح الورقي", "يزيد معدل النتح الأدمي", "يقوم النبات بغلق الثغور"], correct: 3, explanation: "الإجابة: يقوم النبات بغلق الثغور." },
+            { id: 44, subject: "physio", type: "mcq", q: "في حالة الامتلاء التام للخلية يكون الضغط الجداري:", options: ["يساوي صفر", "يساوي الجهد المائي", "أقل من الصفر", "يساوي الضغط الأسموزي"], correct: 3, explanation: "الإجابة: يساوي الضغط الأسموزي (وبالتالي يتساوى الجهد الأسموزي والجهد الضغوطي وتكون المحصلة الجهد المائي = صفر)." },
+            { id: 45, subject: "physio", type: "mcq", q: "يتم هضم الدهون لإنتاج السكريات في عضي:", options: ["البيروكسيزوم", "جهاز جولجي", "الجلايوكسيزوم glyoxysomes", "الليسوسوم"], correct: 2, explanation: "الإجابة: الجلايوكسيزوم glyoxysomes (يوجد بكثرة في البذور الزيتية أثناء الإنبات لتحويل الدهون إلى سكريات)." },
+            { id: 46, subject: "physio", type: "mcq", q: "يتميز نظام الفسفرة الضوئية الدائرية Cyclic photophosphorylation بأنه:", options: ["يتصاعد منه الأكسجين", "ينتج عنه NADPH", "يشترك فيه PSI فقط وينتج منه ATP", "كل ما سبق صحيح"], correct: 2, explanation: "الإجابة: يشترك فيه النظام الضوئي الأول (PSI) فقط وينتج عنه ATP دون إنتاج NADPH أو تصاعد أكسجين." },
+            { id: 47, subject: "physio", type: "mcq", q: "الكمية الكلية لمركب الطاقة ATP الناتجة من أكسدة جزيء واحد من الجلوكوز هي:", options: ["38 ATP", "36 ATP", "30 ATP", "24 ATP"], correct: 0, explanation: "الإجابة: 38 ATP (الناتج النظري الكلي للتنفس الهوائي التام)." },
+
+            // --- 6. أسس علم الحشرات ---
+            { id: 48, subject: "entom", type: "mcq", q: "يفرز أول طبقات الكيوتيكل الجديد وهي الطبقة ............... والتي تحمي خلايا البشرة من إنزيمات سائل الإنسلاخ:", options: ["الطبقة الشمعية", "الطبقة السمنتية", "طبقة البولي فينول", "طبقة الكيوتيكيولين"], correct: 3, explanation: "الإجابة: طبقة الكيوتيكيولين (Cuticulin layer)." },
+            { id: 49, subject: "entom", type: "mcq", q: "عدد حلقات البطن ............... حلقة في معظم أنواع الحشرات:", options: ["خمسة", "أربعة", "إحدى عشر", "ستة"], correct: 2, explanation: "الإجابة: إحدى عشر (11) حلقة." },
+            { id: 50, subject: "entom", type: "mcq", q: "الأرجل الخلفية في شغالة نحل العسل تتميز بأنها أرجل:", options: ["مشي", "جمع", "قنص", "عوم"], correct: 1, explanation: "الإجابة: أرجل جمع (مجهزة بسلة حبوب اللقاح)." },
+            { id: 51, subject: "entom", type: "mcq", q: "المكون الأساسي لأجزاء فم الفراشة الذي يكون أنبوبة الغذاء يعتبر:", options: ["الجاليتان", "اللاسينيتان", "الجلستان", "الباراجلستان"], correct: 0, explanation: "الإجابة: الجاليتان (Galeae) حيث تستطيلان وتلتحمان لتكوين خرطوم الامتصاص اللولبي." },
+            { id: 52, subject: "entom", type: "tf", q: "دبوسي التوازن Halteres هما تحور للجناح الأمامي في حشرات رتبة ثنائية الأجنحة.", options: ["صح (✓)", "خطأ (×)"], correct: 1, explanation: "خطأ (×) — هما تحور للجناح الخلفي في رتبة ثنائية الأجنحة (مثل الذباب والبعوض)." },
+            { id: 53, subject: "entom", type: "tf", q: "تقوم غدة مقدم الصدر بإفراز هرمون الشباب بينما تقوم غدة الجسم الكروي بإفراز هرمون الإنسلاخ.", options: ["صح (✓)", "خطأ (×)"], correct: 1, explanation: "خطأ (×) — العكس صحيح: غدة مقدم الصدر تفرز هرمون الإنسلاخ (الإكديسون)، والجسم الكروي يفرز هرمون الشباب." },
+
+            // --- 7. إنتاج المحاصيل الحقلية ---
+            { id: 54, subject: "crops", type: "tf", q: "المحصول الاقتصادي Economic yield هو كمية المادة الجافة الكلية التي يكونها النبات.", options: ["صح (✓)", "خطأ (×)"], correct: 1, explanation: "خطأ (×) — كمية المادة الجافة الكلية هي المحصول البيولوجي، أما المحصول الاقتصادي فهو الجزء الذي يزرع من أجله النبات (مثل الحبوب)." },
+            { id: 55, subject: "crops", type: "tf", q: "يطلق مصطلح Black Alkali على الأراضي القلوية و White Alkali على الأراضي الملحية.", options: ["صح (✓)", "خطأ (×)"], correct: 0, explanation: "صح (✓) — القلوية السوداء بسبب إذابة كربونات الصوديوم للمادة العضوية وترسيبها على السطح بلون أسود." },
+            { id: 56, subject: "crops", type: "tf", q: "تساعد Nitrification على تحويل النشادر إلى أحماض أمينية.", options: ["صح (✓)", "خطأ (×)"], correct: 1, explanation: "خطأ (×) — التأزت (Nitrification) هو أكسدة النشادر إلى نيتريت ثم نترات بواسطة بكتيريا النترتة." },
+            { id: 57, subject: "crops", type: "tf", q: "تقوم بكتيريا Rhizobium بتثبيت النيتروجين الجوي إلى أمونيا لاحتوائها على إنزيم Nitrogenase.", options: ["صح (✓)", "خطأ (×)"], correct: 0, explanation: "صح (✓)" },
+            { id: 58, subject: "crops", type: "tf", q: "المساحة المحصولية = المساحة المنزرعة ÷ عدد مرات زراعة الأرض في السنة الواحدة.", options: ["صح (✓)", "خطأ (×)"], correct: 1, explanation: "خطأ (×) — المساحة المحصولية = المساحة المنزرعة × عدد مرات زراعة الأرض في السنة." },
+            { id: 59, subject: "crops", type: "essay", q: "مسألة: إذا كانت نسبة النقاوة 90% ونسبة الإنبات 90% فإن كل مائة كجم من التقاوي ينبت منها كم كجم؟", explanation: "الحل: القيمة الزراعية للتقاوي = (نسبة النقاوة × نسبة الإنبات) ÷ 100 = (90 × 90) ÷ 100 = <b>81 كجم</b>." }
+        ];
+
+        // الحالة العامة للتطبيق (State)
+        let questions = [];
+        let reviewedIds = new Set();
+        let highScore = 0;
+
+        // متغيرات وضع الاختبار
+        let currentQuiz = {
+            questions: [],
+            index: 0,
+            score: 0,
+            answers: []
+        };
+
+        // تهيئة التطبيق عند التحميل
+        function initApp() {
+            // استرجاع الأسئلة المضافة سابقاً من LocalStorage
+            const savedCustom = JSON.parse(localStorage.getItem('damanhour_custom_questions') || '[]');
+            questions = [...DEFAULT_QUESTIONS, ...savedCustom];
+
+            // استرجاع التقدم
+            const savedReviewed = JSON.parse(localStorage.getItem('damanhour_reviewed_ids') || '[]');
+            reviewedIds = new Set(savedReviewed);
+            highScore = parseInt(localStorage.getItem('damanhour_high_score') || '0');
+
+            updateStats();
+            renderReviewQuestions();
+        }
+
+        // تحديث شريط الإحصائيات
+        function updateStats() {
+            document.getElementById('stat-total').textContent = questions.length;
+            document.getElementById('stat-reviewed').textContent = reviewedIds.size;
+            document.getElementById('stat-highscore').textContent = highScore + '%';
+        }
+
+        // التبديل بين التبويبات الثلاثة
+        function switchTab(tabName) {
+            ['review', 'quiz', 'add'].forEach(t => {
+                document.getElementById(`section-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`tab-${t}`);
+                btn.classList.remove('bg-emerald-600', 'text-white', 'shadow');
+                btn.classList.add('text-emerald-100', 'hover:bg-emerald-800/60');
+            });
+
+            document.getElementById(`section-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.classList.add('bg-emerald-600', 'text-white', 'shadow');
+            activeBtn.classList.remove('text-emerald-100', 'hover:bg-emerald-800/60');
+        }
+
+        // ==========================================
+        // منطق وضع التصفح والمراجعة
+        // ==========================================
+        function renderReviewQuestions() {
+            const listContainer = document.getElementById('questionsList');
+            const searchTerm = document.getElementById('searchInput').value.trim().toLowerCase();
+            const selectedSubject = document.getElementById('subjectSelect').value;
+
+            const filtered = questions.filter(item => {
+                const matchSubj = selectedSubject === 'all' || item.subject === selectedSubject;
+                const matchSearch = !searchTerm || 
+                    item.q.toLowerCase().includes(searchTerm) || 
+                    item.explanation.toLowerCase().includes(searchTerm) ||
+                    (item.options && item.options.some(o => o.toLowerCase().includes(searchTerm)));
+                return matchSubj && matchSearch;
+            });
+
+            if (filtered.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="bg-white p-10 rounded-2xl text-center border border-slate-200">
+                        <p class="text-slate-500 font-bold">لا توجد أسئلة مطابقة لبحثك الحالي.</p>
+                    </div>`;
+                return;
+            }
+
+            listContainer.innerHTML = filtered.map((item, idx) => {
+                const subjInfo = SUBJECTS[item.subject] || { name: "عام", badge: "bg-slate-100 text-slate-700" };
+                const isReviewed = reviewedIds.has(item.id);
+                const typeLabel = item.type === 'tf' ? 'صح / خطأ' : item.type === 'mcq' ? 'اختيار من متعدد' : 'مقالي / مسألة';
+
+                let optionsHtml = '';
+                if (item.type === 'mcq' && item.options) {
+                    optionsHtml = `
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 my-3">
+                            ${item.options.map((opt, i) => `
+                                <div class="text-sm bg-slate-50 border border-slate-200 px-3 py-2 rounded-lg text-slate-700">
+                                    <span class="font-bold text-emerald-700 ml-1">${['أ', 'ب', 'ج', 'د'][i]}-</span> ${opt}
+                                </div>
+                            `).join('')}
+                        </div>`;
+                }
+
+                return `
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border ${isReviewed ? 'border-emerald-300' : 'border-slate-200'} transition hover:shadow-md">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-bold px-2.5 py-1 rounded-lg ${subjInfo.badge}">${subjInfo.name}</span>
+                                <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">${typeLabel}</span>
+                            </div>
+                            ${isReviewed ? '<span class="text-xs font-bold text-emerald-600">✓ تمت المراجعة</span>' : ''}
+                        </div>
+
+                        <h3 class="text-base md:text-lg font-bold text-slate-800 leading-relaxed mb-2">
+                            <span class="text-emerald-700 ml-1">${idx + 1}.</span> ${item.q}
+                        </h3>
+
+                        ${optionsHtml}
+
+                        <div class="mt-3 flex items-center justify-between">
+                            <button onclick="toggleAnswer(${item.id}, this)" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold px-4 py-2 rounded-xl transition">
+                                👁️ عرض الإجابة والشرح
+                            </button>
+                        </div>
+
+                        <div id="ans-${item.id}" class="answer-panel hidden mt-4 p-4 bg-emerald-50/70 border-r-4 border-emerald-600 rounded-xl text-sm text-slate-800 leading-relaxed">
+                            ${item.explanation}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function toggleAnswer(id, btn) {
+            const panel = document.getElementById(`ans-${id}`);
+            const isHidden = panel.classList.contains('hidden');
+            if (isHidden) {
+                panel.classList.remove('hidden');
+                btn.innerHTML = '🙈 إخفاء الإجابة';
+                // تسجيل السؤال كمراجع في LocalStorage
+                reviewedIds.add(id);
+                localStorage.setItem('damanhour_reviewed_ids', JSON.stringify([...reviewedIds]));
+                updateStats();
+            } else {
+                panel.classList.add('hidden');
+                btn.innerHTML = '👁️ عرض الإجابة والشرح';
+            }
+        }
+
+        function toggleAllAnswers(show) {
+            document.querySelectorAll('.answer-panel').forEach(panel => {
+                if (show) panel.classList.remove('hidden');
+                else panel.classList.add('hidden');
+            });
+        }
+
+        document.getElementById('searchInput').addEventListener('input', renderReviewQuestions);
+        document.getElementById('subjectSelect').addEventListener('change', renderReviewQuestions);
+
+        // ==========================================
+        // منطق وضع الاختبار التفاعلي (Quiz Mode)
+        // ==========================================
+        function startQuiz() {
+            const subj = document.getElementById('quiz-subject').value;
+            const count = parseInt(document.getElementById('quiz-count').value);
+
+            // نأخذ فقط أسئلة الصح والخطأ والاختيار من متعدد للاختبار التفاعلي
+            let pool = questions.filter(q => (q.type === 'tf' || q.type === 'mcq') && (subj === 'all' || q.subject === subj));
+
+            if (pool.length === 0) {
+                return;
+            }
+
+            // خلط الأسئلة عشوائياً (Shuffle)
+            pool = pool.sort(() => Math.random() - 0.5).slice(0, count);
+
+            currentQuiz = {
+                questions: pool,
+                index: 0,
+                score: 0,
+                answers: []
+            };
+
+            document.getElementById('quiz-setup').classList.add('hidden');
+            document.getElementById('quiz-result').classList.add('hidden');
+            document.getElementById('quiz-active').classList.remove('hidden');
+
+            renderQuizQuestion();
+        }
+
+        function renderQuizQuestion() {
+            const qObj = currentQuiz.questions[currentQuiz.index];
+            const total = currentQuiz.questions.length;
+            const currentNum = currentQuiz.index + 1;
+
+            document.getElementById('quiz-progress-text').textContent = `السؤال ${currentNum} من ${total}`;
+            document.getElementById('quiz-progress-bar').style.width = `${(currentNum / total) * 100}%`;
+            document.getElementById('quiz-subject-badge').textContent = SUBJECTS[qObj.subject]?.name || 'عام';
+            document.getElementById('quiz-question-text').textContent = qObj.q;
+
+            const feedbackBox = document.getElementById('quiz-feedback');
+            feedbackBox.classList.add('hidden');
+            document.getElementById('quiz-next-btn').classList.add('hidden');
+
+            const optionsContainer = document.getElementById('quiz-options-container');
+            optionsContainer.innerHTML = qObj.options.map((opt, idx) => `
+                <button onclick="selectQuizOption(${idx})" class="quiz-opt-btn w-full text-right p-4 rounded-xl border-2 border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/50 font-bold text-slate-700 transition flex items-center justify-between">
+                    <span>${opt}</span>
+                    <span class="opt-icon text-lg"></span>
+                </button>
+            `).join('');
+        }
+
+        function selectQuizOption(selectedIdx) {
+            const qObj = currentQuiz.questions[currentQuiz.index];
+            const isCorrect = selectedIdx === qObj.correct;
+
+            if (isCorrect) currentQuiz.score++;
+
+            currentQuiz.answers.push({
+                question: qObj,
+                userChoice: selectedIdx,
+                isCorrect: isCorrect
+            });
+
+            // تعطيل الأزرار وتلوين الصحيح والخاطئ
+            const btns = document.querySelectorAll('.quiz-opt-btn');
+            btns.forEach((btn, idx) => {
+                btn.disabled = true;
+                btn.classList.remove('hover:border-emerald-500', 'hover:bg-emerald-50/50');
+                if (idx === qObj.correct) {
+                    btn.classList.remove('border-slate-200');
+                    btn.classList.add('border-emerald-600', 'bg-emerald-50', 'text-emerald-900');
+                    btn.querySelector('.opt-icon').textContent = '✅';
+                } else if (idx === selectedIdx && !isCorrect) {
+                    btn.classList.remove('border-slate-200');
+                    btn.classList.add('border-rose-500', 'bg-rose-50', 'text-rose-900');
+                    btn.querySelector('.opt-icon').textContent = '❌';
+                }
+            });
+
+            // إظهار التفسير الفوري
+            const feedbackBox = document.getElementById('quiz-feedback');
+            feedbackBox.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-900', 'bg-rose-100', 'text-rose-900');
+            if (isCorrect) {
+                feedbackBox.classList.add('bg-emerald-100', 'text-emerald-900');
+                feedbackBox.innerHTML = `<strong>أحسنت! إجابة صحيحة 🎉</strong><br>${qObj.explanation}`;
+            } else {
+                feedbackBox.classList.add('bg-rose-100', 'text-rose-900');
+                feedbackBox.innerHTML = `<strong>إجابة خاطئة!</strong><br>${qObj.explanation}`;
+            }
+
+            const nextBtn = document.getElementById('quiz-next-btn');
+            nextBtn.classList.remove('hidden');
+            nextBtn.textContent = (currentQuiz.index === currentQuiz.questions.length - 1) ? 'عرض النتيجة النهائية 🏆' : 'السؤال التالي ←';
+        }
+
+        function nextQuizQuestion() {
+            currentQuiz.index++;
+            if (currentQuiz.index < currentQuiz.questions.length) {
+                renderQuizQuestion();
+            } else {
+                showQuizResults();
+            }
+        }
+
+        function showQuizResults() {
+            document.getElementById('quiz-active').classList.add('hidden');
+            document.getElementById('quiz-result').classList.remove('hidden');
+
+            const total = currentQuiz.questions.length;
+            const correct = currentQuiz.score;
+            const wrong = total - correct;
+            const pct = Math.round((correct / total) * 100);
+
+            document.getElementById('result-percentage').textContent = pct + '%';
+            document.getElementById('result-correct').textContent = correct;
+            document.getElementById('result-wrong').textContent = wrong;
+            document.getElementById('result-emoji').textContent = pct >= 80 ? '🏆' : pct >= 50 ? '👍' : '📚';
+
+            if (pct > highScore) {
+                highScore = pct;
+                localStorage.setItem('damanhour_high_score', highScore.toString());
+                updateStats();
+            }
+
+            // عرض مراجعة كاملة لأسئلة الاختبار
+            const reviewList = document.getElementById('quiz-review-list');
+            reviewList.innerHTML = `<h3 class="text-lg font-extrabold text-slate-800 mb-2">مراجعة إجاباتك في هذا الاختبار:</h3>` + 
+                currentQuiz.answers.map((ans, i) => `
+                    <div class="bg-white p-4 rounded-xl border-r-4 ${ans.isCorrect ? 'border-emerald-500' : 'border-rose-500'} shadow-sm">
+                        <div class="font-bold text-slate-800 mb-2">${i + 1}. ${ans.question.q}</div>
+                        <div class="text-xs mb-1">
+                            إجابتك: <span class="font-bold ${ans.isCorrect ? 'text-emerald-700' : 'text-rose-600'}">${ans.question.options[ans.userChoice]}</span>
+                        </div>
+                        ${!ans.isCorrect ? `<div class="text-xs mb-2">الإجابة الصحيحة: <span class="font-bold text-emerald-700">${ans.question.options[ans.question.correct]}</span></div>` : ''}
+                        <div class="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg mt-2">${ans.question.explanation}</div>
+                    </div>
+                `).join('');
+        }
+
+        function quitQuiz() {
+            resetQuizScreen();
+        }
+
+        function resetQuizScreen() {
+            document.getElementById('quiz-active').classList.add('hidden');
+            document.getElementById('quiz-result').classList.add('hidden');
+            document.getElementById('quiz-setup').classList.remove('hidden');
+        }
+
+        // ==========================================
+        // منطق إضافة سؤال جديد وحفظه محلياً
+        // ==========================================
+        function toggleNewQuestionOptions() {
+            const type = document.getElementById('new-q-type').value;
+            document.getElementById('new-tf-box').classList.toggle('hidden', type !== 'tf');
+            document.getElementById('new-mcq-box').classList.toggle('hidden', type !== 'mcq');
+        }
+
+        document.getElementById('addQuestionForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const subject = document.getElementById('new-q-subject').value;
+            const type = document.getElementById('new-q-type').value;
+            const qText = document.getElementById('new-q-text').value.trim();
+            const explanation = document.getElementById('new-q-explanation').value.trim();
+
+            let options = null;
+            let correct = 0;
+
+            if (type === 'tf') {
+                options = ["صح (✓)", "خطأ (×)"];
+                correct = parseInt(document.getElementById('new-tf-correct').value);
+            } else if (type === 'mcq') {
+                options = [
+                    document.getElementById('opt-0').value.trim() || "خيار أ",
+                    document.getElementById('opt-1').value.trim() || "خيار ب",
+                    document.getElementById('opt-2').value.trim() || "خيار ج",
+                    document.getElementById('opt-3').value.trim() || "خيار د"
+                ];
+                correct = parseInt(document.getElementById('new-mcq-correct').value);
+            }
+
+            const newQuestion = {
+                id: Date.now(),
+                subject,
+                type,
+                q: qText,
+                options,
+                correct,
+                explanation
+            };
+
+            const savedCustom = JSON.parse(localStorage.getItem('damanhour_custom_questions') || '[]');
+            savedCustom.push(newQuestion);
+            localStorage.setItem('damanhour_custom_questions', JSON.stringify(savedCustom));
+
+            questions.push(newQuestion);
+            updateStats();
+            renderReviewQuestions();
+
+            this.reset();
+            toggleNewQuestionOptions();
+
+            const toast = document.getElementById('custom-toast');
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3000);
+        });
+
+        // إعادة ضبط التقدم المحفوظ
+        function resetProgress() {
+            localStorage.removeItem('damanhour_reviewed_ids');
+            localStorage.removeItem('damanhour_high_score');
+            reviewedIds.clear();
+            highScore = 0;
+            updateStats();
+            renderReviewQuestions();
+        }
+
+        // تشغيل التطبيق عند فتح الصفحة
+        window.onload = initApp;
+    </script>
+</body>
+</html>
